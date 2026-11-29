@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.445</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.446</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -8638,8 +8638,9 @@ function rsProfile(fromFast, fakeP, decay, cap) {
     segs.push({ d: .04 + R(.03), m: 2.0 + R(1.4) });   // 突然加速
     segs.push({ d: .08 + R(.06), m: .6 + R(.6) });     // 衝完又慢下來
   }
-  segs.push({ d: .10, m: 1.0 + R(1.0) });
-  segs.push({ d: .14, m: .25 + R(.2) }, { d: .12, m: .05 + R(.07) }, { d: .14, m: 0 });
+  // 🆕 最後收尾一律「只會越來越慢」:原本收尾前有一段 1.0~2.0 倍速,前一段比它慢時看起來就是最後突然小加速
+  const last_ = segs[segs.length - 1].m, m1_ = Math.min(last_, .45 + R(.25)), m2_ = Math.min(m1_ * .6, .18 + R(.08)), m3_ = Math.min(m2_ * .45, .04 + R(.03));
+  segs.push({ d: .12, m: m1_ }, { d: .16, m: m2_ }, { d: .14, m: m3_ }, { d: .16, m: 0 });
   const sum = segs.reduce((a, x) => a + x.d, 0);
   const t = [0], m = [fromFast ? 1.9 : 0.12];
   segs.forEach(x => { t.push(t[t.length - 1] + x.d / sum); m.push(x.m); });
