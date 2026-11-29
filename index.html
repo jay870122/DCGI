@@ -1089,7 +1089,7 @@
       </div>
     </div>
 
-    <div class="version-tag">系統版本：v5.4.378</div>
+    <div class="version-tag">系統版本：v5.4.379</div>
   </div>
 
   <script>
@@ -8464,7 +8464,7 @@ function fetchScoresAndShop(discordId, callback = null, fresh = false, silent = 
                 ${item.raffleTotalWeightedTickets > 0 ? ` <span class="btn-share" onclick="showRaffleParticipants('${item.id}', '${item.name.replace(/'/g,"\\'")}')" title="查看投票名單">📋 查看名單</span>` : ''}<br>
                 🙋 我已投入：${item.raffleMyRawTickets} 張(加權後 ${item.raffleMyWeightedTickets} 張)<br>
                 ${item.raffleCanWithdraw ? `<span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0">↩️ 收回票數：<input type="number" id="rw-${safeId}" min="1" max="${item.raffleMyRawTickets}" value="1" style="width:70px;padding:4px 6px;border-radius:6px;border:1px solid #4F545C;background:#1E1F22;color:#fff"><button type="button" class="btn" style="padding:4px 10px;font-size:13px;background:#FAA61A;color:#000" onclick="raffleWithdraw('${item.id}','${item.name.replace(/'/g,"\\'")}','${safeId}',false)">收回</button><button type="button" class="btn" style="padding:4px 10px;font-size:13px;background:#4F545C" onclick="raffleWithdraw('${item.id}','${item.name.replace(/'/g,"\\'")}','${safeId}',true)">全部收回</button><span style="color:#B9BBBE;font-size:12px">投票結束前可收回,會退還當初花的貨幣</span></span><br>` : ''}
-                📊 我目前中獎機率：<b>${item.raffleOdds}%</b><br>
+                📊 我目前中獎機率${(typeof item.limits.baseStock === 'number' && item.limits.baseStock > 1) ? '(' + item.limits.baseStock + ' 個名額,至少中 1 次)' : ''}：<b>${item.raffleOdds}%</b><br>
                 🏆 得獎名額：${item.limits.baseStock} 位
                 ${(typeof item.limits.baseStock === 'number' && item.limits.baseStock > 1) ? `<br><span style="color:#B9BBBE;font-size:12px">ℹ️ ${
                   item.raffleRepeatWinMode === 'DEDUCT' ? '同一人可能中多次獎,但每中一次自己的票會扣1張(扣完不會再被抽到)'
