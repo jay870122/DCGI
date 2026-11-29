@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.444</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.445</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -8547,7 +8547,9 @@ function rsFitSize(txt) { const n = Array.from(txt || '').length; return n <= 7 
 // 有跑馬燈的卡片:第一個還在跳的格子改成「跟著指標線下的名字」跳(不再亂數),讓格子跟跑馬燈同步
 function rsFollowSlot_(e) { const c = e.closest && e.closest('.rs-card'); return !!(c && c.querySelector('.rs-reel') && c.querySelector('.rs-slot.spin') === e); }
 function rsSetSlotText_(e, n) { if (e.textContent !== n) { e.textContent = n; e.style.fontSize = rsFitSize(n); } }
-function rsSpinText_(e) { if (rsFollowSlot_(e)) return; rsSetSlotText_(e, rsRandName()); }
+// 🆕 名牌牆模式:轉動中的格子顯示「跳動燈目前停在的那個名字」(原本格子自己亂跳,跟燈對不上)
+function rsWallFollow_(e) { const c = e.closest && e.closest('.rs-card'); if (!c) return false; const pool = c.querySelector('.rs-pool'); if (!pool || c.querySelector('.rs-slot.spin') !== e) return false; const h = pool.querySelector('.rs-chip.hot'); if (h) rsSetSlotText_(e, h.textContent); return true; }
+function rsSpinText_(e) { if (rsFollowSlot_(e) || rsWallFollow_(e)) return; rsSetSlotText_(e, rsRandName()); }
 function rsCardHtml(ti, prize, winners, empties, countTxt) {
   const seen = {};
   let slots = winners.map(w => {
@@ -8724,6 +8726,7 @@ async function rsWallLand(pool, id, quick, fakeP) {
     if (prev) prev.classList.remove('hot');
     c.classList.add('hot'); prev = c;
     pool.scrollTop = c.offsetTop - pool.clientHeight / 2;
+    { const cd_ = pool.closest && pool.closest('.rs-card'), sl_ = cd_ && cd_.querySelector('.rs-slot.spin'); if (sl_) rsSetSlotText_(sl_, c.textContent); } // 格子名字跟著燈同步
     rsBeep(500 + i * 20, 0.03, 0.03);
     if (i === fakeAt) await rsSleep(900 + Math.random() * 500);
     await rsSleep(i > fakeAt && i <= fakeAt + 3 ? 40 : 50 + Math.pow(i / steps, 2.2) * 450 + Math.random() * 40);
@@ -8886,6 +8889,7 @@ function rsStartSpin(slotEls, pools) {
     const prev = p.querySelector('.rs-chip.hot'); if (prev) prev.classList.remove('hot');
     const c = p.children[Math.floor(Math.random() * p.children.length)];
     c.classList.add('hot'); p.scrollTop = c.offsetTop - p.clientHeight / 2;
+    { const cd_ = p.closest && p.closest('.rs-card'), sl_ = cd_ && cd_.querySelector('.rs-slot.spin'); if (sl_) rsSetSlotText_(sl_, c.textContent); }
   }), 70);
 }
 function rsStopSpin() {
