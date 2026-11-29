@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.446</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.447</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -8639,8 +8639,13 @@ function rsProfile(fromFast, fakeP, decay, cap) {
     segs.push({ d: .08 + R(.06), m: .6 + R(.6) });     // 衝完又慢下來
   }
   // 🆕 最後收尾一律「只會越來越慢」:原本收尾前有一段 1.0~2.0 倍速,前一段比它慢時看起來就是最後突然小加速
-  const last_ = segs[segs.length - 1].m, m1_ = Math.min(last_, .45 + R(.25)), m2_ = Math.min(m1_ * .6, .18 + R(.08)), m3_ = Math.min(m2_ * .45, .04 + R(.03));
-  segs.push({ d: .12, m: m1_ }, { d: .16, m: m2_ }, { d: .14, m: m3_ }, { d: .16, m: 0 });
+  if (Math.random() < .45) {
+    // 🆕 有時候「快停下」就是真的停:收尾長得跟假停一模一樣(急煞→幾乎不動),觀眾猜不到會不會再暴衝
+    segs.push({ d: .08 + R(.06), m: .02 + R(.04) }, { d: .05 + R(.06), m: .01 + R(.015) }, { d: .04, m: 0 });
+  } else {
+    const last_ = segs[segs.length - 1].m, m1_ = Math.min(last_, .45 + R(.25)), m2_ = Math.min(m1_ * .6, .18 + R(.08)), m3_ = Math.min(m2_ * .45, .04 + R(.03));
+    segs.push({ d: .12, m: m1_ }, { d: .16, m: m2_ }, { d: .14, m: m3_ }, { d: .16, m: 0 });
+  }
   const sum = segs.reduce((a, x) => a + x.d, 0);
   const t = [0], m = [fromFast ? 1.9 : 0.12];
   segs.forEach(x => { t.push(t[t.length - 1] + x.d / sum); m.push(x.m); });
@@ -8720,8 +8725,9 @@ async function rsWallLand(pool, id, quick, fakeP) {
   const chips = Array.from(pool.children);
   const mine = chips.filter(c => c.getAttribute('data-id') === String(id) && !c.classList.contains('hit'));
   const target = mine.length ? mine[Math.floor(Math.random() * mine.length)] : null;
-  const steps = quick ? 12 : 20; let prev = null;
+  let steps = quick ? 12 : 20; let prev = null;
   const fakeAt = Math.random() < (fakeP === undefined ? .65 : fakeP) ? steps - 6 - Math.floor(Math.random() * 3) : -9; // 隨機「假停」:停頓一下再突然快跳幾下
+  if (fakeAt >= 0 && Math.random() < .45) steps = fakeAt + 1; // 🆕 有時候假停就是真的停(停頓後不再跳)
   for (let i = 0; i < steps; i++) {
     const c = (i === steps - 1 && target) ? target : chips[Math.floor(Math.random() * chips.length)];
     if (prev) prev.classList.remove('hot');
