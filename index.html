@@ -105,7 +105,7 @@
     .cat-parent-item:hover { background-color: rgba(255,255,255,0.09); color: #fff; }
     .cat-parent-item.active { box-shadow: inset 3px 0 0 #FEE75C; }
     .cat-parent-item .ci-ico { color: #FEE75C; }
-    @media (min-width: 769px) and (max-width: 1280px) { .cat-item { gap: 6px; padding: 8px; } .cat-item .btn-share-cat { display: none; } .ci-lead { width: 12px; } .ci-ico { width: 18px; } .ci-cnt { min-width: 20px; padding: 3px 6px; } } /* 視窗較窄時收掉 🔗,名稱才有地方放 */
+    @media (min-width: 769px) and (max-width: 1280px) { .cat-item { gap: 6px; padding: 8px; } .cat-item:not(.active) .btn-share-cat { display: none; } .ci-lead { width: 12px; } .ci-ico { width: 18px; } .ci-cnt { min-width: 20px; padding: 3px 6px; } } /* 視窗較窄時收掉 🔗,名稱才有地方放 */
     .cat-child { margin-left: 12px; border-radius: 0 8px 8px 0; box-shadow: inset 1px 0 0 #4E5058; padding-left: 12px; }
 
     /* 🌟 分類分享按鈕 */
@@ -274,7 +274,8 @@
       .cat-item { flex-shrink: 0; }
       .ci-name { white-space: nowrap; flex: none; }
       .cat-child { margin-left: 0; box-shadow: none; padding-left: 10px; border-radius: 8px; }
-      .cat-item .btn-share-cat { display: none; }
+      .cat-item:not(.active) .btn-share-cat { display: none; } /* 窄螢幕只在目前選中的分類顯示 🔗,不佔其他分類的位置 */
+      .cat-item.active .btn-share-cat { width: auto; padding: 0 2px; }
       .ci-lead:empty { display: none; }
 
       /* 🌟 手機版貨幣顯示改成 2 欄排列 + 縮小字級/間距,避免 4 個貨幣方塊直向疊起來佔掉半個螢幕 */
@@ -1088,7 +1089,7 @@
       </div>
     </div>
 
-    <div class="version-tag">系統版本：v5.4.377</div>
+    <div class="version-tag">系統版本：v5.4.378</div>
   </div>
 
   <script>
