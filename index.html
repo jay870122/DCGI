@@ -1089,7 +1089,7 @@
       </div>
     </div>
 
-    <div class="version-tag">系統版本：v5.4.380</div>
+    <div class="version-tag">系統版本：v5.4.381</div>
   </div>
 
   <script>
@@ -7883,11 +7883,14 @@ function fetchScoresAndShop(discordId, callback = null, fresh = false, silent = 
       // 中斷這次請求、顯示清楚的逾時訊息+重試按鈕,不要讓玩家無限期卡住不知道該怎麼辦。
       const abortController = new AbortController();
       const timeoutId = setTimeout(() => abortController.abort(), 20000);
+      const dashT0_ = Date.now();
 
       fetch(`${DASHBOARD_WORKER_URL}?discordId=${discordId}&accessToken=${encodeURIComponent(getAccessToken())}${fresh ? '&fresh=true&_t=' + Date.now() : ''}`, fresh ? { signal: abortController.signal, cache: 'no-store' } : { signal: abortController.signal })
       .then(res => res.json())
       .then(result => {
         clearTimeout(timeoutId);
+        // 🆕 載入耗時:版本號旁顯示「載入 X 秒(伺服器 Y 秒)」,方便判斷慢在網路/伺服器哪一段
+        try { const dt_ = result && result.debugTiming; const vt_ = document.querySelector('.version-tag'); if (vt_) { vt_.dataset.base = vt_.dataset.base || vt_.innerText; vt_.innerText = vt_.dataset.base + ' · 載入 ' + ((Date.now() - dashT0_) / 1000).toFixed(1) + 's' + (dt_ ? '(伺服器 ' + ((dt_.total_ms || 0) / 1000).toFixed(1) + 's)' : ''); vt_.title = dt_ ? JSON.stringify(dt_) : ''; } if (dt_) console.log('[dashboard timing]', dt_); } catch (e) {}
         if (result.status !== "success") {
           // 🌟 原本這裡只有 return,Worker 回傳失敗(例如試算表暫時讀取失敗、Google 認證過期、玩家資料格式異常等)
           // 時畫面會永遠停在「⏳ 載入分數與商店目錄...」不會有任何提示,也叫不出重整鈕。
