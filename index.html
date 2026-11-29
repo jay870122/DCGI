@@ -1089,7 +1089,7 @@
       </div>
     </div>
 
-    <div class="version-tag">系統版本：v5.4.379</div>
+    <div class="version-tag">系統版本：v5.4.380</div>
   </div>
 
   <script>
@@ -7327,7 +7327,7 @@
             <th style="text-align:left; padding:6px 4px;">名次</th>
             <th style="text-align:left; padding:6px 4px;">玩家</th>
             <th style="text-align:right; padding:6px 4px;">票數(加權)</th>
-            <th style="text-align:right; padding:6px 4px;">機率</th>
+            <th style="text-align:right; padding:6px 4px;">${data.slots > 1 ? '中獎機率<br><span style="font-size:11px;font-weight:normal">(' + data.slots + ' 名額,至少中1次)</span>' : '機率'}</th>
           </tr></thead>
           <tbody>
             ${data.list.map((p, idx) => `
