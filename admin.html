@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.454</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.455</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -9291,6 +9291,11 @@ async function rsEnterMerged() {
   const sts = (await Promise.all(RS.queue.map(rsLoadState))).filter(Boolean);
   if (!sts.length) { toast('讀取失敗', false); RS.merged = false; return; }
   RS.mi = sts;
+  // 🆕 依商品分類分組:有多個分類時一次只勾一組(預設第一組),開完自動換下一組
+  rsMSetCat_(sts);
+  RS.mgroups = Array.from(new Set(sts.map(x => x.cat)));
+  RS.mgroup = RS.mgroups.length > 1 ? RS.mgroups.find(g => sts.some(x => x.cat === g && !x.done)) || null : null;
+  if (RS.mgroup) sts.forEach((x, i) => { RS.msel[i] = x.cat === RS.mgroup; });
   RS.drawnReal = sts.some(x => x.drawnReal);
   RS.test = RS.testPref || RS.drawnReal;
   sts.forEach(x => { const m = RS.simMap[x.id]; if (m) { x.sim = m.sim; x.simOver = m.over; } rsApplyM(x); });
@@ -9314,6 +9319,13 @@ function rsRenderM() {
   rsApplyCols();
   rsInitReels();
 }
+function rsMSetCat_(arr) { (arr || []).forEach(x => { const si = (typeof shopItems !== 'undefined' ? shopItems : []).find(s => String(s.itemId) === String(x.id)); x.cat = (si && si.category) || '(未分類)'; }); }
+function rsMPickGroup(k) {
+  if (RS.busy) return;
+  if (k === -1 || k === -2) { RS.mgroup = null; RS.mi.forEach((x, i) => { RS.msel[i] = k === -1; }); }
+  else { RS.mgroup = RS.mgroups[k]; RS.mi.forEach((x, i) => { RS.msel[i] = x.cat === RS.mgroup; }); }
+  rsRenderMBar();
+}
 function rsMPlan() {
   const plan = [];
   RS.mi.forEach((x, i) => {
@@ -9334,7 +9346,19 @@ function rsRenderMBar() {
       : '<div class="rs-note">🏆 這些抽獎都已經開獎完畢。可按右上「✕ 關閉」返回後台。</div><div class="rs-acts"><button class="rs-sec" onclick="rsToggleTest()">🧪 用測試模式再看一次動畫</button></div>';
     return;
   }
-  let h = '<div class="rs-note">同頁模式:勾選要一起開的商品、填每個商品要開幾位,按「全部同時開獎」一起轉、一起落定(Enter);空白鍵=一次開一格(依序開)。也可以直接點卡片上的「？」,點一個抽一個。</div><div class="rs-tiers">';
+  // 🆕 這一組開完 → 自動勾下一組(還有沒開完的分類)
+  if (RS.mgroup && !RS.busy && !RS.mi.some((x, i) => !x.done && x.cat === RS.mgroup)) {
+    const ng = (RS.mgroups || []).find(g => RS.mi.some(x => x.cat === g && !x.done));
+    if (ng) { RS.mgroup = ng; RS.mi.forEach((x, i) => { RS.msel[i] = x.cat === ng; }); rsToast('➡️ 自動換下一組:' + ng.split('>').pop(), true); }
+  }
+  let gh = '';
+  if ((RS.mgroups || []).length > 1) {
+    gh = '<div class="rs-acts" style="flex-wrap:wrap;gap:6px;margin-bottom:6px"><span class="rs-note">一鍵勾一組:</span>' + RS.mgroups.map((g, k) => {
+      const left = RS.mi.filter(x => x.cat === g && !x.done).length;
+      return '<button class="rs-sec' + (RS.mgroup === g ? ' on' : '') + '" style="' + (RS.mgroup === g ? 'outline:2px solid #fbbf24;' : '') + (left ? '' : 'opacity:.45;') + '" onclick="rsMPickGroup(' + k + ')" title="' + rsEsc(g) + '">' + rsEsc(g.split('>').pop()) + '(' + left + ')</button>';
+    }).join('') + '<button class="rs-sec" onclick="rsMPickGroup(-1)">全選</button><button class="rs-sec" onclick="rsMPickGroup(-2)">全不選</button></div>';
+  }
+  let h = gh + '<div class="rs-note">同頁模式:勾選要一起開的商品、填每個商品要開幾位,按「全部同時開獎」一起轉、一起落定(Enter);空白鍵=一次開一格(依序開)。也可以直接點卡片上的「？」,點一個抽一個。</div><div class="rs-tiers">';
   RS.mi.forEach((x, i) => {
     if (x.done) return;
     const t = x.tiers[0]; if (!t) return;
@@ -9408,6 +9432,7 @@ async function rsMFinish() {
   else {
     await loadShopItems();
     RS.mi = await Promise.all(RS.mi.map(async x => (await rsLoadState(x.id)) || x));
+    rsMSetCat_(RS.mi);
     RS.mi.forEach(rsApplyM);
   }
   document.querySelectorAll('#rs-board .rs-card').forEach(c => c.classList.remove('rs-active'));
