@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.448</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.449</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -8352,6 +8352,7 @@ function rsKey(e) {
   if (e.key === 'h' || e.key === 'H') rsToggleBar();
   else if (e.key === 'f' || e.key === 'F') rsFull();
   else if (e.key === 'Escape' && !document.fullscreenElement) closeRaffleStage();
+  else if (e.key === ' ' && !RS.busy && RS.merged) { e.preventDefault(); const p_ = rsMPlan(); if (p_.length) rsMClick(p_[0].i); else rsToast('勾選的商品都開完了', false); } // 🆕 同頁模式空白鍵也一次開一格(依序:第一個還沒開完的勾選商品)
   else if (e.key === ' ' && !RS.busy && !RS.merged && !RS.done) { e.preventDefault(); rsOpenOne_(); } // 🆕 空白鍵:一次只開一格(依序:勾選的獎項 → 第一個還有名額的獎項)
   else if ((e.key === ' ' || e.key === 'Enter') && !RS.busy && (RS.merged || !RS.done)) { e.preventDefault(); if (RS.merged) rsMergedStart(rsMPlan()); else rsStartSelected(); }
 }
@@ -9164,7 +9165,7 @@ function rsRenderMBar() {
       : '<div class="rs-note">🏆 這些抽獎都已經開獎完畢。可按右上「✕ 關閉」返回後台。</div><div class="rs-acts"><button class="rs-sec" onclick="rsToggleTest()">🧪 用測試模式再看一次動畫</button></div>';
     return;
   }
-  let h = '<div class="rs-note">同頁模式:勾選要一起開的商品、填每個商品要開幾位,按「全部同時開獎」一起轉、一起落定(空白鍵)。也可以直接點卡片上的「？」,點一個抽一個。</div><div class="rs-tiers">';
+  let h = '<div class="rs-note">同頁模式:勾選要一起開的商品、填每個商品要開幾位,按「全部同時開獎」一起轉、一起落定(Enter);空白鍵=一次開一格(依序開)。也可以直接點卡片上的「？」,點一個抽一個。</div><div class="rs-tiers">';
   RS.mi.forEach((x, i) => {
     if (x.done) return;
     const t = x.tiers[0]; if (!t) return;
