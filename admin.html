@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.452</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.453</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -2568,6 +2568,13 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 @keyframes rsFlash{from{opacity:.55}to{opacity:0}}
 .rs-slot.win.pop{animation:rsPop .7s cubic-bezier(.2,1.6,.4,1),rsWinGlow 1.6s ease-in-out .7s 2 alternate}
 @keyframes rsWinGlow{from{box-shadow:0 0 24px #f59e0baa}to{box-shadow:0 0 50px 8px #fde68a}}
+/* 🐾 跳出角色圖 */
+.rs-masc{position:fixed;bottom:0;z-index:10000;pointer-events:none;height:min(42vh,380px);width:auto;filter:drop-shadow(0 8px 18px #000a);animation:rsMascJump 2.6s cubic-bezier(.3,1.4,.5,1) forwards}
+@keyframes rsMascJump{0%{transform:translateY(110%) rotate(-8deg) scale(.8)}18%{transform:translateY(-18%) rotate(6deg) scale(1.08)}28%{transform:translateY(0) rotate(-3deg) scale(1)}36%{transform:translateY(-6%) rotate(2deg)}44%,78%{transform:translateY(0) rotate(0)}100%{transform:translateY(115%) rotate(10deg)}}
+.rs-masc.peekL{left:0;height:min(30vh,260px);animation:rsMascPeekL 2.4s ease-in-out forwards}
+.rs-masc.peekR{right:0;height:min(30vh,260px);animation:rsMascPeekR 2.4s ease-in-out forwards}
+@keyframes rsMascPeekL{0%{transform:translateX(-100%) rotate(25deg)}25%,70%{transform:translateX(-35%) rotate(18deg)}45%{transform:translateX(-30%) rotate(24deg)}100%{transform:translateX(-100%) rotate(25deg)}}
+@keyframes rsMascPeekR{0%{transform:translateX(100%) rotate(-25deg)}25%,70%{transform:translateX(35%) rotate(-18deg)}45%{transform:translateX(30%) rotate(-24deg)}100%{transform:translateX(100%) rotate(-25deg)}}
 @keyframes rsPop{0%{transform:scale(.4) rotateX(90deg);opacity:0}60%{transform:scale(1.18) rotateX(0)}100%{transform:scale(1);opacity:1}}
 .rs-pool{position:relative;margin-top:12px;max-height:var(--rs-poolh,210px);overflow:auto;display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#0005;border:1px solid #ffffff22;border-radius:12px}
 .rs-chip{font-size:var(--rs-chipf,17px);padding:.25em .75em;border-radius:999px;background:#ffffff1a;border:1px solid #ffffff2a;color:#ddd6fe}
@@ -2631,6 +2638,9 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
     <select class="rs-tbtn" id="rs-fkm" onchange="rsSetFake()" title="單次落定最多假停幾次(上限)">
       <option value="3">最多假停 3 次</option><option value="5">最多假停 5 次</option><option value="10">最多假停 10 次</option><option value="20">最多假停 20 次</option><option value="30">最多假停 30 次</option><option value="50">最多假停 50 次</option>
     </select>
+    <button class="rs-tbtn" id="rs-b-masc" onclick="rsEl('rs-masc-file').click()" title="上傳圖片(PNG/GIF,可一次選多張):揭曉時會隨機一張從畫面下方跳出來,落定中也會偶爾從旁邊偷看">🐾 跳出角色圖</button>
+    <button class="rs-tbtn" id="rs-b-masc-clr" onclick="rsMascClear()" title="清除已上傳的角色圖">🗑 角色圖(0)</button>
+    <input type="file" id="rs-masc-file" accept="image/*" multiple style="display:none" onchange="rsMascAdd(this.files);this.value=''">
     <select class="rs-tbtn" id="rs-sc" onchange="rsSetScale(this.value)" title="跑馬燈名牌的大小">
       <option value="0.7">跑馬燈:特小</option><option value="0.85">跑馬燈:小</option><option value="1">跑馬燈:中</option><option value="1.3">跑馬燈:大</option><option value="1.7">跑馬燈:特大</option><option value="2.2">跑馬燈:超大</option>
     </select>
@@ -8386,7 +8396,7 @@ function rsSyncToggles() {
   rsEl('rs-b-snd').classList.toggle('off', !RS.snd);
   rsEl('rs-b-pool').textContent = '👥 參與者:' + (RS.pool ? '顯示' : '隱藏');
   rsEl('rs-b-pool').classList.toggle('off', !RS.pool);
-  { const b_ = rsEl('rs-b-cool'); if (b_) { b_.textContent = '🔥 特效:' + (RS.cool !== false ? '開' : '關'); b_.classList.toggle('off', RS.cool === false); } }
+  rsMascSync_(); { const b_ = rsEl('rs-b-cool'); if (b_) { b_.textContent = '🔥 特效:' + (RS.cool !== false ? '開' : '關'); b_.classList.toggle('off', RS.cool === false); } }
   rsEl('rs-cols').value = String(RS.cols || 0); rsEl('rs-sc').value = String(RS.sc || 1); rsEl('rs-fk').value = String(RS.fk === undefined ? -1 : RS.fk); if (!RS._setInit) { RS._setInit = true; let o = false; try { o = localStorage.getItem('rs_setopen') === '1'; } catch (e) {} rsToggleSet(o); } rsEl('rs-fks').value = String(RS.fkStep || 0); rsEl('rs-fkm').value = String(RS.fkMax || 10); rsEl('rs-fun').value = RS.fun === false ? '0' : '1'; rsApplyScale();
   rsEl('rs-b-test').textContent = '🧪 測試模式:' + (RS.test ? '開' : '關');
   rsEl('rs-b-test').classList.toggle('off', !RS.test);
@@ -9026,7 +9036,38 @@ function rsNoise(dur, vol, freq) {
     src.buffer = buf; src.connect(f); f.connect(g); g.connect(a.destination); src.start();
   } catch (e) {}
 }
+// 🐾 跳出角色圖:圖片存在這台電腦的瀏覽器(localStorage),只有開獎舞台用
+function rsMascList_() { try { return JSON.parse(localStorage.getItem('rs_masc') || '[]'); } catch (e) { return []; } }
+function rsMascSync_() { const b = rsEl('rs-b-masc-clr'); if (b) b.textContent = '🗑 角色圖(' + rsMascList_().length + ')'; }
+async function rsMascAdd(files) {
+  const list = rsMascList_();
+  for (const f of Array.from(files || [])) {
+    try {
+      let url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
+      if (!/gif/i.test(f.type) && url.length > 400000) { // 太大的靜態圖縮到高 500px(GIF 保留動畫不縮)
+        const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+        const sc = Math.min(1, 500 / im.height), cv = document.createElement('canvas'); cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc);
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); url = cv.toDataURL('image/png');
+      }
+      list.push(url);
+    } catch (e) {}
+  }
+  try { localStorage.setItem('rs_masc', JSON.stringify(list)); rsToast('已加入角色圖,共 ' + list.length + ' 張', true); }
+  catch (e) { rsToast('圖片太大存不下(瀏覽器上限約 5MB),請換小一點的圖', false); }
+  rsMascSync_();
+  rsMascShow_('jump');
+}
+function rsMascClear() { if (!rsMascList_().length) return; if (!confirm('清除所有跳出角色圖?')) return; try { localStorage.removeItem('rs_masc'); } catch (e) {} rsMascSync_(); }
+function rsMascShow_(kind) {
+  if (!RS.anim) return;
+  const L = rsMascList_(); if (!L.length) return;
+  const im = document.createElement('img'); im.src = L[Math.floor(Math.random() * L.length)];
+  if (kind === 'peek') im.className = 'rs-masc ' + (Math.random() < .5 ? 'peekL' : 'peekR');
+  else { im.className = 'rs-masc'; im.style.left = (8 + Math.random() * 64) + 'vw'; if (Math.random() < .5) im.style.scale = '-1 1'; }
+  document.body.appendChild(im); setTimeout(() => im.remove(), 2800);
+}
 function rsCoolStart_(els) {
+  if (Math.random() < .35) setTimeout(() => rsMascShow_('peek'), 600 + Math.random() * 1500); // 落定中偶爾從旁邊偷看
   if (!RS.anim || RS.cool === false) return null;
   const ov = rsEl('rs'); ov.classList.add('rs-focus');
   (els || []).forEach(p => { const c = p && p.closest && p.closest('.rs-card'); if (c) c.classList.add('rs-spot'); });
@@ -9039,6 +9080,7 @@ function rsCoolEnd_(roll) {
   document.querySelectorAll('#rs-board .rs-card.rs-spot').forEach(c => c.classList.remove('rs-spot'));
 }
 function rsCoolHit_(el) {
+  if (el) rsMascShow_('jump');
   if (!RS.anim || RS.cool === false || !el) return;
   rsNoise(0.9, 0.22, 6000); // 鈸
   const fl = document.createElement('div'); fl.className = 'rs-flash'; document.body.appendChild(fl); setTimeout(() => fl.remove(), 400);
