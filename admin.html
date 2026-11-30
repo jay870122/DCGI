@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.450</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.451</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -8741,21 +8741,63 @@ async function rsWallLand(pool, id, quick, fakeP) {
   const chips = Array.from(pool.children);
   const mine = chips.filter(c => c.getAttribute('data-id') === String(id) && !c.classList.contains('hit'));
   const target = mine.length ? mine[Math.floor(Math.random() * mine.length)] : null;
-  let steps = quick ? 12 : 20; let prev = null;
-  const fakeAt = Math.random() < (fakeP === undefined ? .65 : fakeP) ? steps - 6 - Math.floor(Math.random() * 3) : -9; // 隨機「假停」:停頓一下再突然快跳幾下
-  if (fakeAt >= 0 && Math.random() < .45) steps = fakeAt + 1; // 🆕 有時候假停就是真的停(停頓後不再跳)
-  const tease = RS.fun !== false && target && chips.length > 1 && Math.random() < .35; // 🎉 歡樂:先停在別人身上頓很久(像中了),最後再跳一下到真正的得獎者
-  for (let i = 0; i < steps; i++) {
-    let c = (i === steps - 1 && target) ? target : chips[Math.floor(Math.random() * chips.length)];
-    if (tease && i === steps - 2) { const o_ = chips.filter(x => x.getAttribute('data-id') !== String(id)); if (o_.length) c = o_[Math.floor(Math.random() * o_.length)]; }
+  let prev = null, bi = 0;
+  const N = chips.length, tIdx = target ? chips.indexOf(target) : -1;
+  const at = (k) => chips[((k % N) + N) % N];
+  const others = chips.filter(x => x.getAttribute('data-id') !== String(id));
+  const pickOther = () => others.length ? others[Math.floor(Math.random() * others.length)] : null;
+  const hot = (c, pitch) => {
+    if (!c) return;
     if (prev) prev.classList.remove('hot');
     c.classList.add('hot'); prev = c;
     pool.scrollTop = c.offsetTop - pool.clientHeight / 2;
-    { const cd_ = pool.closest && pool.closest('.rs-card'), sl_ = cd_ && cd_.querySelector('.rs-slot.spin'); if (sl_) rsSetSlotText_(sl_, c.textContent); } // 格子名字跟著燈同步
-    rsBeep(500 + i * 25, 0.06, 0.07);
+    const cd_ = pool.closest && pool.closest('.rs-card'), sl_ = cd_ && cd_.querySelector('.rs-slot.spin'); if (sl_) rsSetSlotText_(sl_, c.textContent); // 格子名字跟著燈同步
+    rsBeep(pitch || (500 + (bi++) * 25), 0.06, 0.07);
+  };
+  // 🎉 歡樂模式:每輪隨機一種收尾(不同於跑馬燈,名牌牆用「一格一格走」做出慢慢爬/倒退/被推一格的感覺)
+  const fun = RS.fun !== false && target && N > 1;
+  const mode = fun ? ['snap', 'tease', 'crawl', 'bounce', 'nudge', 'pingpong', 'flash'][Math.floor(Math.random() * 7)] : 'classic';
+  let steps = quick ? 12 : 20;
+  if (mode !== 'classic' && mode !== 'snap' && mode !== 'tease') steps = quick ? 7 : 11; // 先亂跳一段,後面交給收尾花招
+  const fakeAt = Math.random() < (fakeP === undefined ? .65 : fakeP) ? Math.max(2, steps - 6 - Math.floor(Math.random() * 3)) : -9; // 隨機「假停」:停頓一下再突然快跳幾下
+  if ((mode === 'classic' || mode === 'snap') && fakeAt >= 0 && Math.random() < (mode === 'snap' ? 1 : .45)) steps = fakeAt + 1; // 有時候假停就是真的停(停頓後不再跳)
+  const finalHere = mode === 'classic' || mode === 'snap' || mode === 'tease';
+  for (let i = 0; i < steps; i++) {
+    let c = (finalHere && i === steps - 1 && target) ? target : chips[Math.floor(Math.random() * N)];
+    if (mode === 'tease' && i === steps - 2) c = pickOther() || c;
+    hot(c);
     if (i === fakeAt) await rsSleep(900 + Math.random() * 500);
-    if (tease && i === steps - 2) await rsSleep(1100 + Math.random() * 700);
-    await rsSleep(i > fakeAt && i <= fakeAt + 3 ? 40 : 50 + Math.pow(i / steps, 2.2) * 450 + Math.random() * 40);
+    if (mode === 'tease' && i === steps - 2) await rsSleep(1100 + Math.random() * 700);
+    await rsSleep(i > fakeAt && i <= fakeAt + 3 ? 40 : 50 + Math.pow(i / (finalHere ? steps : steps * 2), 2.2) * 450 + Math.random() * 40);
+  }
+  if (finalHere) return;
+  if (mode === 'crawl') {
+    // 慢慢爬:一格一格往前走,越走越慢,最後停在得獎者
+    const k = 4 + Math.floor(Math.random() * 4);
+    for (let s = k; s >= 0; s--) { hot(at(tIdx - s)); await rsSleep(160 + Math.pow((k - s) / k, 2) * 900 + Math.random() * 60); }
+  } else if (mode === 'bounce') {
+    // 倒退:一格一格走過頭到下一個人 → 頓一下 → 退回來
+    const k = 3 + Math.floor(Math.random() * 3), over = 1 + (Math.random() < .3 ? 1 : 0);
+    for (let s = k; s >= -over; s--) { hot(at(tIdx - s)); await rsSleep(180 + Math.pow((k - s) / (k + over), 2) * 650); }
+    await rsSleep(700 + Math.random() * 500);
+    for (let s = over - 1; s >= 0; s--) { hot(at(tIdx + s), 380 - s * 20); await rsSleep(450); } // 倒退音調往下
+  } else if (mode === 'nudge') {
+    // 被推一格:停在得獎者前一格頓很久(像中了)→ 突然被推到下一格
+    const k = 3 + Math.floor(Math.random() * 3);
+    for (let s = k; s >= 1; s--) { hot(at(tIdx - s)); await rsSleep(200 + Math.pow((k - s) / k, 2) * 700); }
+    await rsSleep(1200 + Math.random() * 900);
+    hot(target, 1100);
+  } else if (mode === 'pingpong') {
+    // 二選一:燈在得獎者和另一個人之間來回跳,越跳越慢
+    const o = pickOther() || at(tIdx + 1), n = 6 + Math.floor(Math.random() * 4);
+    for (let s = 0; s < n; s++) { hot((n - 1 - s) % 2 === 0 ? target : o, s % 2 ? 700 : 600); await rsSleep(140 + Math.pow(s / n, 2) * 900); }
+  } else if (mode === 'flash') {
+    // 全場閃爍:所有名字一起閃幾下 → 再快速亂跳幾下 → 停
+    if (prev) prev.classList.remove('hot');
+    for (let f = 0; f < 3; f++) { chips.forEach(x => x.classList.add('hot')); rsBeep(900, 0.08, 0.06); await rsSleep(180); chips.forEach(x => x.classList.remove('hot')); await rsSleep(160); }
+    prev = null;
+    for (let s = 0; s < 5; s++) { hot(chips[Math.floor(Math.random() * N)]); await rsSleep(70 + s * 60); }
+    await rsSleep(350); hot(target, 1000);
   }
 }
 // 一輪揭曉前的「落定動畫」(超過 6 輪就不再演,直接揭曉避免拖太久)
