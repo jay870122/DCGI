@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.449</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.450</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -2610,6 +2610,9 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
     </select>
     <select class="rs-tbtn" id="rs-fks" onchange="rsSetFake()" title="每假停一次,下一次假停的機率就扣掉這麼多(從假停機率扣,扣到沒中就真正停下);選「假停:預設」+ 有扣時從 100% 起算">
       <option value="0">假停後機率:不扣</option><option value="5">假停後機率 -5%</option><option value="10">假停後機率 -10%</option><option value="20">假停後機率 -20%</option><option value="30">假停後機率 -30%</option><option value="50">假停後機率 -50%</option>
+    </select>
+    <select class="rs-tbtn" id="rs-fun" onchange="rsSetFake()" title="收尾花招:歡樂=每次隨機挑一種停法(慢慢爬/急煞/滑過頭倒退回來/停住後又被推一格/卡在兩個名字中間),觀眾猜不到最後是誰">
+      <option value="1">收尾:🎉 歡樂隨機</option><option value="0">收尾:普通</option>
     </select>
     <select class="rs-tbtn" id="rs-fkm" onchange="rsSetFake()" title="單次落定最多假停幾次(上限)">
       <option value="3">最多假停 3 次</option><option value="5">最多假停 5 次</option><option value="10">最多假停 10 次</option><option value="20">最多假停 20 次</option><option value="30">最多假停 30 次</option><option value="50">最多假停 50 次</option>
@@ -8320,7 +8323,7 @@ const RS = { id:null, name:'', total:1, tiers:[], winners:[], voters:[], nameOf:
 const rsEl = id => document.getElementById(id);
 const rsEsc = v => (v == null ? '' : String(v)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const rsSleep = ms => new Promise(r => setTimeout(r, ms));
-try { RS.anim = localStorage.getItem('rs_anim') !== '0'; RS.snd = localStorage.getItem('rs_snd') !== '0'; RS.pool = localStorage.getItem('rs_pool') !== '0'; RS.cols = parseInt(localStorage.getItem('rs_cols'), 10) || 0; RS.sc = parseFloat(localStorage.getItem('rs_sc')) || 1; const fk0 = parseInt(localStorage.getItem('rs_fk'), 10); RS.fk = (isNaN(fk0) || fk0 === 85) ? -1 : fk0; RS.fkStep = parseInt(localStorage.getItem('rs_fks'), 10) || 0; RS.fkMax = parseInt(localStorage.getItem('rs_fkm'), 10) || 10; } catch (e) {}
+try { RS.anim = localStorage.getItem('rs_anim') !== '0'; RS.snd = localStorage.getItem('rs_snd') !== '0'; RS.pool = localStorage.getItem('rs_pool') !== '0'; RS.cols = parseInt(localStorage.getItem('rs_cols'), 10) || 0; RS.sc = parseFloat(localStorage.getItem('rs_sc')) || 1; const fk0 = parseInt(localStorage.getItem('rs_fk'), 10); RS.fk = (isNaN(fk0) || fk0 === 85) ? -1 : fk0; RS.fkStep = parseInt(localStorage.getItem('rs_fks'), 10) || 0; RS.fkMax = parseInt(localStorage.getItem('rs_fkm'), 10) || 10; RS.fun = localStorage.getItem('rs_fun') !== '0'; } catch (e) {}
 
 async function openRaffleStage(itemId, forceTest, queueIds) {
   RS.queue = (queueIds && queueIds.length > 1) ? queueIds.slice() : []; RS.simMap = {}; RS.testPref = !!forceTest;
@@ -8369,7 +8372,7 @@ function rsSyncToggles() {
   rsEl('rs-b-snd').classList.toggle('off', !RS.snd);
   rsEl('rs-b-pool').textContent = '👥 參與者:' + (RS.pool ? '顯示' : '隱藏');
   rsEl('rs-b-pool').classList.toggle('off', !RS.pool);
-  rsEl('rs-cols').value = String(RS.cols || 0); rsEl('rs-sc').value = String(RS.sc || 1); rsEl('rs-fk').value = String(RS.fk === undefined ? -1 : RS.fk); if (!RS._setInit) { RS._setInit = true; let o = false; try { o = localStorage.getItem('rs_setopen') === '1'; } catch (e) {} rsToggleSet(o); } rsEl('rs-fks').value = String(RS.fkStep || 0); rsEl('rs-fkm').value = String(RS.fkMax || 10); rsApplyScale();
+  rsEl('rs-cols').value = String(RS.cols || 0); rsEl('rs-sc').value = String(RS.sc || 1); rsEl('rs-fk').value = String(RS.fk === undefined ? -1 : RS.fk); if (!RS._setInit) { RS._setInit = true; let o = false; try { o = localStorage.getItem('rs_setopen') === '1'; } catch (e) {} rsToggleSet(o); } rsEl('rs-fks').value = String(RS.fkStep || 0); rsEl('rs-fkm').value = String(RS.fkMax || 10); rsEl('rs-fun').value = RS.fun === false ? '0' : '1'; rsApplyScale();
   rsEl('rs-b-test').textContent = '🧪 測試模式:' + (RS.test ? '開' : '關');
   rsEl('rs-b-test').classList.toggle('off', !RS.test);
   rsEl('rs-ribbon').classList.toggle('show', RS.test);
@@ -8576,9 +8579,9 @@ function rsToggleSet(force) {
   try { localStorage.setItem('rs_setopen', open ? '1' : '0'); } catch (e) {}
 }
 function rsSetFake() {
-  RS.fkMax = parseInt(rsEl('rs-fkm').value, 10) || 10; RS.fk = parseInt(rsEl('rs-fk').value, 10); RS.fkStep = parseInt(rsEl('rs-fks').value, 10) || 0;
+  RS.fun = rsEl('rs-fun').value !== '0'; RS.fkMax = parseInt(rsEl('rs-fkm').value, 10) || 10; RS.fk = parseInt(rsEl('rs-fk').value, 10); RS.fkStep = parseInt(rsEl('rs-fks').value, 10) || 0;
   if (isNaN(RS.fk)) RS.fk = -1;
-  try { localStorage.setItem('rs_fk', String(RS.fk)); localStorage.setItem('rs_fks', String(RS.fkStep)); localStorage.setItem('rs_fkm', String(RS.fkMax)); } catch (e) {}
+  try { localStorage.setItem('rs_fk', String(RS.fk)); localStorage.setItem('rs_fks', String(RS.fkStep)); localStorage.setItem('rs_fkm', String(RS.fkMax)); localStorage.setItem('rs_fun', RS.fun ? '1' : '0'); } catch (e) {}
 }
 function rsApplyScale() {
   const sc = RS.sc || 1, el = rsEl('rs'); RS_IT_W = Math.round(120 * sc);
@@ -8641,11 +8644,21 @@ function rsProfile(fromFast, fakeP, decay, cap) {
     segs.push({ d: .08 + R(.06), m: .6 + R(.6) });     // 衝完又慢下來
   }
   // 🆕 最後收尾一律「只會越來越慢」:原本收尾前有一段 1.0~2.0 倍速,前一段比它慢時看起來就是最後突然小加速
-  if (Math.random() < .45) {
-    // 🆕 有時候「快停下」就是真的停:收尾長得跟假停一模一樣(急煞→幾乎不動),觀眾猜不到會不會再暴衝
+  // 收尾方式:普通=急煞(45%)/慢慢爬;🎉歡樂=再加「滑過頭倒退回來」「停住後又被推一格」「卡在兩個名字中間」
+  const er_ = Math.random(); let end = 'crawl';
+  if (RS.fun === false) end = er_ < .45 ? 'snap' : 'crawl';
+  else end = er_ < .22 ? 'snap' : (er_ < .44 ? 'crawl' : (er_ < .64 ? 'bounce' : (er_ < .84 ? 'nudge' : 'edge')));
+  const last_ = segs[segs.length - 1].m, m1_ = Math.min(last_, .45 + R(.25)), m2_ = Math.min(m1_ * .6, .18 + R(.08)), m3_ = Math.min(m2_ * .45, .04 + R(.03));
+  if (end === 'snap') {
+    // 有時候「快停下」就是真的停:收尾長得跟假停一模一樣(急煞→幾乎不動),觀眾猜不到會不會再暴衝
     segs.push({ d: .08 + R(.06), m: .02 + R(.04) }, { d: .05 + R(.06), m: .01 + R(.015) }, { d: .04, m: 0 });
+  } else if (end === 'bounce') {
+    // 滑過頭停在下一個人身上 → 頓一下 → 慢慢倒退回來
+    segs.push({ d: .12, m: m1_ }, { d: .14, m: m2_ }, { d: .08, m: .02 }, { d: .07, m: 0 }, { d: .06, m: 0 }, { d: .07, m: -.16 - R(.08) }, { d: .08, m: -.03 }, { d: .05, m: 0 });
+  } else if (end === 'nudge') {
+    // 看起來停住了(還會頓一下) → 突然被推一格到真正的得獎者
+    segs.push({ d: .12, m: m1_ }, { d: .14, m: m2_ }, { d: .1, m: .03 }, { d: .05, m: 0 }, { d: .1 + R(.06), m: 0 }, { d: .05, m: .3 + R(.15) }, { d: .08, m: .04 }, { d: .05, m: 0 });
   } else {
-    const last_ = segs[segs.length - 1].m, m1_ = Math.min(last_, .45 + R(.25)), m2_ = Math.min(m1_ * .6, .18 + R(.08)), m3_ = Math.min(m2_ * .45, .04 + R(.03));
     segs.push({ d: .12, m: m1_ }, { d: .16, m: m2_ }, { d: .14, m: m3_ }, { d: .16, m: 0 });
   }
   const sum = segs.reduce((a, x) => a + x.d, 0);
@@ -8654,7 +8667,7 @@ function rsProfile(fromFast, fakeP, decay, cap) {
   t[t.length - 1] = 1;
   const G = [0];
   for (let i = 1; i < t.length; i++) G[i] = G[i - 1] + (m[i - 1] + m[i]) / 2 * (t[i] - t[i - 1]);
-  return { t, m, G, tot: G[G.length - 1], fakes };
+  return { t, m, G, tot: G[G.length - 1], fakes, end };
 }
 function rsProfG(p, u) {
   if (u >= 1) return 1;
@@ -8666,10 +8679,11 @@ function rsReelLand(r, id, T, fromFast, fakeP, decay, cap) {
   return new Promise(resolve => {
     const cands = []; r.base.forEach((e, i) => { if (e.id === String(id)) cands.push(i); });
     if (!cands.length) { r.mode = 'idle'; resolve(); return; }
-    const frac = 0.2 + Math.random() * 0.6;
-    const cur = ((r.x % r.loop) + r.loop) % r.loop;
     const prof = rsProfile(fromFast, fakeP, decay, cap);
-    T = T * (1 + 0.28 * Math.min(prof.fakes, 6)); // 每多一次「假停再暴衝」就多演一點時間
+    // 停點:一般在名字中段;「卡在中間」= 停在離邊界很近的地方,看起來差一點就是隔壁的人
+    const frac = prof.end === 'edge' ? (Math.random() < .5 ? 0.04 + Math.random() * 0.06 : 0.9 + Math.random() * 0.06) : 0.2 + Math.random() * 0.6;
+    const cur = ((r.x % r.loop) + r.loop) % r.loop;
+    T = T * (1 + 0.28 * Math.min(prof.fakes, 6)) * (RS.fun === false ? 1 : 0.85 + Math.random() * 0.4); // 每多一次「假停再暴衝」就多演一點時間;歡樂模式總長也隨機 ±20%
     const desired = (fromFast ? 1300 : 750) * T;
     let D = null;
     cands.forEach(jx => {
@@ -8730,14 +8744,17 @@ async function rsWallLand(pool, id, quick, fakeP) {
   let steps = quick ? 12 : 20; let prev = null;
   const fakeAt = Math.random() < (fakeP === undefined ? .65 : fakeP) ? steps - 6 - Math.floor(Math.random() * 3) : -9; // 隨機「假停」:停頓一下再突然快跳幾下
   if (fakeAt >= 0 && Math.random() < .45) steps = fakeAt + 1; // 🆕 有時候假停就是真的停(停頓後不再跳)
+  const tease = RS.fun !== false && target && chips.length > 1 && Math.random() < .35; // 🎉 歡樂:先停在別人身上頓很久(像中了),最後再跳一下到真正的得獎者
   for (let i = 0; i < steps; i++) {
-    const c = (i === steps - 1 && target) ? target : chips[Math.floor(Math.random() * chips.length)];
+    let c = (i === steps - 1 && target) ? target : chips[Math.floor(Math.random() * chips.length)];
+    if (tease && i === steps - 2) { const o_ = chips.filter(x => x.getAttribute('data-id') !== String(id)); if (o_.length) c = o_[Math.floor(Math.random() * o_.length)]; }
     if (prev) prev.classList.remove('hot');
     c.classList.add('hot'); prev = c;
     pool.scrollTop = c.offsetTop - pool.clientHeight / 2;
     { const cd_ = pool.closest && pool.closest('.rs-card'), sl_ = cd_ && cd_.querySelector('.rs-slot.spin'); if (sl_) rsSetSlotText_(sl_, c.textContent); } // 格子名字跟著燈同步
     rsBeep(500 + i * 25, 0.06, 0.07);
     if (i === fakeAt) await rsSleep(900 + Math.random() * 500);
+    if (tease && i === steps - 2) await rsSleep(1100 + Math.random() * 700);
     await rsSleep(i > fakeAt && i <= fakeAt + 3 ? 40 : 50 + Math.pow(i / steps, 2.2) * 450 + Math.random() * 40);
   }
 }
