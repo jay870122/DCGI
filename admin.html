@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.447</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.448</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -2556,8 +2556,8 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 .rs-slot.win{background:linear-gradient(160deg,#f59e0b,#ef4444);border:1px solid #fde68a;color:#fff;text-shadow:0 2px 6px #0006;box-shadow:0 0 24px #f59e0baa}
 .rs-slot.pop{animation:rsPop .7s cubic-bezier(.2,1.6,.4,1)}
 @keyframes rsPop{0%{transform:scale(.4) rotateX(90deg);opacity:0}60%{transform:scale(1.18) rotateX(0)}100%{transform:scale(1);opacity:1}}
-.rs-pool{position:relative;margin-top:12px;max-height:128px;overflow:auto;display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#0005;border:1px solid #ffffff22;border-radius:12px}
-.rs-chip{font-size:13px;padding:3px 9px;border-radius:999px;background:#ffffff1a;border:1px solid #ffffff2a;color:#ddd6fe}
+.rs-pool{position:relative;margin-top:12px;max-height:var(--rs-poolh,210px);overflow:auto;display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#0005;border:1px solid #ffffff22;border-radius:12px}
+.rs-chip{font-size:var(--rs-chipf,17px);padding:.25em .75em;border-radius:999px;background:#ffffff1a;border:1px solid #ffffff2a;color:#ddd6fe}
 .rs-chip.hot{background:#fbbf24;color:#1a1440;border-color:#fde68a;transform:scale(1.15);box-shadow:0 0 14px #fbbf24}
 .rs-chip.hit{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;border-color:#fde68a;font-weight:800;transform:scale(1.12);box-shadow:0 0 14px #f59e0baa}
 .rs-ribbon{position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:8;display:none;background:#0ea5e9;color:#fff;font-size:13px;font-weight:700;padding:3px 18px;border-radius:0 0 12px 12px;box-shadow:0 4px 16px #0006;pointer-events:none}
@@ -8352,6 +8352,7 @@ function rsKey(e) {
   if (e.key === 'h' || e.key === 'H') rsToggleBar();
   else if (e.key === 'f' || e.key === 'F') rsFull();
   else if (e.key === 'Escape' && !document.fullscreenElement) closeRaffleStage();
+  else if (e.key === ' ' && !RS.busy && !RS.merged && !RS.done) { e.preventDefault(); rsOpenOne_(); } // 🆕 空白鍵:一次只開一格(依序:勾選的獎項 → 第一個還有名額的獎項)
   else if ((e.key === ' ' || e.key === 'Enter') && !RS.busy && (RS.merged || !RS.done)) { e.preventDefault(); if (RS.merged) rsMergedStart(rsMPlan()); else rsStartSelected(); }
 }
 function rsToggle(k) {
@@ -8580,7 +8581,7 @@ function rsSetFake() {
 }
 function rsApplyScale() {
   const sc = RS.sc || 1, el = rsEl('rs'); RS_IT_W = Math.round(120 * sc);
-  if (el) { el.style.setProperty('--rs-itw', RS_IT_W + 'px'); el.style.setProperty('--rs-reelh', Math.round(74 * sc) + 'px'); el.style.setProperty('--rs-itf', Math.round(15 * Math.max(1, sc * 0.95)) + 'px'); }
+  if (el) { el.style.setProperty('--rs-itw', RS_IT_W + 'px'); el.style.setProperty('--rs-reelh', Math.round(74 * sc) + 'px'); el.style.setProperty('--rs-itf', Math.round(15 * Math.max(1, sc * 0.95)) + 'px'); el.style.setProperty('--rs-chipf', Math.round(17 * sc) + 'px'); el.style.setProperty('--rs-poolh', Math.round(210 * sc) + 'px'); } // 🆕 名牌牆的名字也跟著「大小」縮放(原本固定 13px)
 }
 function rsSetScale(v) {
   if (RS.busy) { rsEl('rs-sc').value = String(RS.sc || 1); rsToast('開獎進行中,結束後再調整大小', false); return; }
@@ -8734,7 +8735,7 @@ async function rsWallLand(pool, id, quick, fakeP) {
     c.classList.add('hot'); prev = c;
     pool.scrollTop = c.offsetTop - pool.clientHeight / 2;
     { const cd_ = pool.closest && pool.closest('.rs-card'), sl_ = cd_ && cd_.querySelector('.rs-slot.spin'); if (sl_) rsSetSlotText_(sl_, c.textContent); } // 格子名字跟著燈同步
-    rsBeep(500 + i * 20, 0.03, 0.03);
+    rsBeep(500 + i * 25, 0.06, 0.07);
     if (i === fakeAt) await rsSleep(900 + Math.random() * 500);
     await rsSleep(i > fakeAt && i <= fakeAt + 3 ? 40 : 50 + Math.pow(i / steps, 2.2) * 450 + Math.random() * 40);
   }
@@ -8834,7 +8835,7 @@ function rsRenderBar() {
   if (RS.done && RS.test) { bar.innerHTML = '<div class="rs-note">🧪 測試結束(沒有發獎、沒有發 Discord 公告、沒有寫入)。</div><div class="rs-acts"><button class="rs-sec" onclick="rsResetSim()">🔁 重新測試</button><button class="rs-sec" onclick="rsToggleTest()">' + (RS.drawnReal ? '⚠️ 離開測試模式(真實重抽用)' : '離開測試模式') + '</button></div>' + rsRedrawPanel_(); return; }
   if (RS.done) { bar.innerHTML = '<div class="rs-note">🏆 這場抽獎已經開獎完畢(⚠️ 真實模式:下方重抽會真的發獎並公告)。可按右上「✕ 關閉」返回後台。</div><div class="rs-acts"><button class="rs-sec" onclick="rsToggleTest()">🧪 用測試模式再看一次動畫</button></div>' + rsRedrawPanel_(); return; }
   const left = rsRemainTotal();
-  let h = '<div class="rs-note">整場還剩 <b>' + left + '</b> 個名額。勾選要「同時開獎」的獎項、填每項要開幾位,按 🎬 一起開(快捷鍵 空白鍵;H=隱藏控制列,F=全螢幕)。也可以直接點卡片上的「？」,點一個抽一個。</div><div class="rs-tiers">';
+  let h = '<div class="rs-note">整場還剩 <b>' + left + '</b> 個名額。勾選要「同時開獎」的獎項、填每項要開幾位,按 🎬 一起開(快捷鍵 Enter;空白鍵=一次開一格;H=隱藏控制列,F=全螢幕)。也可以直接點卡片上的「？」,點一個抽一個。</div><div class="rs-tiers">';
   RS.tiers.forEach((t, ti) => {
     const rem = t.remaining;
     if (rem !== null && rem <= 0) return;
@@ -8854,6 +8855,13 @@ function rsRenderBar() {
 }
 function rsSelAll(v) { RS.tiers.forEach((t, ti) => { RS.sel[ti] = v; }); rsRenderBar(); }
 // 直接點卡片上的「？」空位 = 這個獎項抽一位(一次一個,不用二段確認)
+function rsOpenOne_() {
+  if (rsRemainTotal() <= 0) return;
+  const ok = (t) => t && !(t.remaining !== null && t.remaining <= 0);
+  let ti = RS.tiers.findIndex((t, i) => RS.sel[i] && ok(t));
+  if (ti < 0) ti = RS.tiers.findIndex(ok);
+  if (ti >= 0) rsClickSlot(ti);
+}
 function rsClickSlot(ti) {
   if (RS.busy || RS.done || ti < 0) return;
   const t = RS.tiers[ti]; if (!t || (t.remaining !== null && t.remaining <= 0) || rsRemainTotal() <= 0) return;
@@ -8890,7 +8898,7 @@ function rsStartSpin(slotEls, pools) {
   slotEls.forEach(s => { s.className = 'rs-slot spin'; });
   (pools || []).forEach(p => { if (p && p._reel) p._reel.mode = 'spin'; });
   RS.spinTimer = setInterval(() => { slotEls.forEach(s => { if (s.classList.contains('spin')) rsSpinText_(s); }); }, 70);
-  RS._spinSnd = setInterval(() => { if (!RS.reels.length) rsBeep(520 + Math.random() * 300, 0.03, 0.025); }, 140);
+  RS._spinSnd = setInterval(() => { if (!RS.reels.length) rsBeep(520 + Math.random() * 300, 0.04, 0.06); }, 140); // 🆕 名牌牆跳動音量調大
   RS._hop = setInterval(() => (pools || []).forEach(p => {
     if (!p || p._reel || !p.children.length) return;
     const prev = p.querySelector('.rs-chip.hot'); if (prev) prev.classList.remove('hot');
