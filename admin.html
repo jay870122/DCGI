@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.453</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.454</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -4546,10 +4546,26 @@ let emXcat_ = [], emXcatOrig_ = '[]';
 function emXcatUi_() {
   const box = document.getElementById('em-xcat'); if (!box) return;
   const main = (document.getElementById('em-category').value || '').trim();
-  const cats = Array.from(new Set(Array.from(document.querySelectorAll('#sc-list option')).map((o) => (o.value || '').trim()).filter(Boolean).concat(emXcat_))).filter((c) => c !== main);
+  const all = Array.from(new Set(Array.from(document.querySelectorAll('#sc-list option')).map((o) => (o.value || '').trim()).filter(Boolean))).filter((c) => c !== main);
   const e = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  box.innerHTML = cats.length ? cats.map((c) => '<label style="display:inline-flex;align-items:center;gap:4px;font-size:13px;cursor:pointer"><input type="checkbox" data-c="' + e(c) + '"' + (emXcat_.indexOf(c) !== -1 ? ' checked' : '') + ' onchange="emXcatToggle_(this)">' + e(c) + '</label>').join('') : '<span class="hint">(還沒有其他分頁)</span>';
+  // 🆕 改成「已選的分頁=標籤(可 ✕ 移除)」+「打字搜尋/下拉選 → ➕ 新增」,不用在一大片勾選框裡找
+  const chips = emXcat_.filter((c) => c !== main).map((c, k) => '<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 6px 3px 10px;border-radius:999px;background:#6366f133;border:1px solid #818cf8;font-size:13px">' + e(c) + ' <button type="button" class="btn-sm" style="padding:0 6px;line-height:18px" title="移除" onclick="emXcatDel_(' + k + ')">✕</button></span>').join('');
+  const opts = all.filter((c) => emXcat_.indexOf(c) === -1).map((c) => '<option value="' + e(c) + '"></option>').join('');
+  box.innerHTML = (chips || '<span class="hint">(還沒有,只顯示在主分頁)</span>')
+    + '<span style="display:inline-flex;gap:6px;align-items:center;flex:1 1 260px;min-width:220px"><input id="em-xcat-in" list="em-xcat-list" placeholder="打字搜尋分頁,或點一下看清單" style="flex:1" onkeydown="if(event.key===\'Enter\'){event.preventDefault();emXcatAdd_();}" onchange="emXcatPick_(this)"><datalist id="em-xcat-list">' + opts + '</datalist><button type="button" class="btn-sm" onclick="emXcatAdd_()">➕ 新增</button></span>';
 }
+function emXcatAdd_() {
+  const inp = document.getElementById('em-xcat-in'); if (!inp) return;
+  const v = (inp.value || '').trim(); if (!v) { inp.focus(); return; }
+  const main = (document.getElementById('em-category').value || '').trim();
+  if (v === main) { alert('這是主分頁,不用另外加'); return; }
+  const all = Array.from(document.querySelectorAll('#sc-list option')).map((o) => (o.value || '').trim());
+  if (all.indexOf(v) === -1 && !confirm('「' + v + '」不是現有的分頁,還是要加嗎?')) return;
+  if (emXcat_.indexOf(v) === -1) emXcat_.push(v);
+  emXcatUi_(); const n = document.getElementById('em-xcat-in'); if (n) n.focus();
+}
+function emXcatPick_(el) { const v = (el.value || '').trim(); if (v && Array.from(document.querySelectorAll('#em-xcat-list option')).some((o) => o.value === v)) emXcatAdd_(); } // 從下拉清單點選就直接加入
+function emXcatDel_(k) { const main = (document.getElementById('em-category').value || '').trim(); const vis = emXcat_.filter((c) => c !== main); const c = vis[k]; emXcat_ = emXcat_.filter((x) => x !== c); emXcatUi_(); }
 function emXcatToggle_(el) { const c = el.dataset.c; emXcat_ = emXcat_.filter((x) => x !== c); if (el.checked) emXcat_.push(c); }
 async function emXcatLoad_(itemId) {
   emXcat_ = []; emXcatOrig_ = '[]'; const st = document.getElementById('em-xcat-state'); if (st) st.textContent = '讀取中…'; emXcatUi_();
