@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.456</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.457</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -9074,13 +9074,15 @@ async function rsMascAdd(files) {
   rsMascShow_('jump');
 }
 function rsMascClear() { if (!rsMascList_().length) return; if (!confirm('清除所有跳出角色圖?')) return; try { localStorage.removeItem('rs_masc'); } catch (e) {} rsMascSync_(); }
+// 特效/角色圖要放在開獎舞台裡面:全螢幕時只有舞台(#rs)會顯示,放在 body 會整個看不到
+function rsFxRoot_() { return document.fullscreenElement || rsEl('rs') || document.body; }
 function rsMascShow_(kind) {
   if (!RS.anim) return;
   const L = rsMascList_(); if (!L.length) return;
   const im = document.createElement('img'); im.src = L[Math.floor(Math.random() * L.length)];
   if (kind === 'peek') im.className = 'rs-masc ' + (Math.random() < .5 ? 'peekL' : 'peekR');
   else { im.className = 'rs-masc'; im.style.left = (8 + Math.random() * 64) + 'vw'; if (Math.random() < .5) im.style.scale = '-1 1'; }
-  document.body.appendChild(im); setTimeout(() => im.remove(), 2800);
+  rsFxRoot_().appendChild(im); setTimeout(() => im.remove(), 2800);
 }
 function rsCoolStart_(els) {
   if (Math.random() < .35) setTimeout(() => rsMascShow_('peek'), 600 + Math.random() * 1500); // 落定中偶爾從旁邊偷看
@@ -9099,9 +9101,9 @@ function rsCoolHit_(el) {
   if (el) rsMascShow_('jump');
   if (!RS.anim || RS.cool === false || !el) return;
   rsNoise(0.9, 0.22, 6000); // 鈸
-  const fl = document.createElement('div'); fl.className = 'rs-flash'; document.body.appendChild(fl); setTimeout(() => fl.remove(), 400);
+  const fl = document.createElement('div'); fl.className = 'rs-flash'; rsFxRoot_().appendChild(fl); setTimeout(() => fl.remove(), 400);
   const r = el.getBoundingClientRect();
-  for (let w = 0; w < 2; w++) setTimeout(() => { const wv = document.createElement('div'); wv.className = 'rs-wave'; wv.style.left = (r.left + r.width / 2) + 'px'; wv.style.top = (r.top + r.height / 2) + 'px'; wv.style.width = wv.style.height = Math.max(r.width, r.height) + 'px'; document.body.appendChild(wv); setTimeout(() => wv.remove(), 900); }, w * 160);
+  for (let w = 0; w < 2; w++) setTimeout(() => { const wv = document.createElement('div'); wv.className = 'rs-wave'; wv.style.left = (r.left + r.width / 2) + 'px'; wv.style.top = (r.top + r.height / 2) + 'px'; wv.style.width = wv.style.height = Math.max(r.width, r.height) + 'px'; rsFxRoot_().appendChild(wv); setTimeout(() => wv.remove(), 900); }, w * 160);
   const b = rsEl('rs-board'); if (b) { b.classList.remove('rs-shake'); void b.offsetWidth; b.classList.add('rs-shake'); setTimeout(() => b.classList.remove('rs-shake'), 500); }
   setTimeout(() => rsBurstAt(el, 70), 120);
 }
