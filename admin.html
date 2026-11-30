@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.451</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.452</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -2555,6 +2555,19 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 @keyframes rsShake{0%{transform:translateY(-1px)}50%{transform:translateY(1px)}100%{transform:translateY(-1px)}}
 .rs-slot.win{background:linear-gradient(160deg,#f59e0b,#ef4444);border:1px solid #fde68a;color:#fff;text-shadow:0 2px 6px #0006;box-shadow:0 0 24px #f59e0baa}
 .rs-slot.pop{animation:rsPop .7s cubic-bezier(.2,1.6,.4,1)}
+#rs.rs-focus .rs-card{transition:filter .5s,opacity .5s;filter:brightness(.35) saturate(.6)}
+#rs.rs-focus .rs-card.rs-spot{filter:none;box-shadow:0 0 0 2px #fde68a88,0 0 60px 10px #fbbf2466;z-index:2;animation:rsSpot 1.2s ease-in-out infinite alternate}
+@keyframes rsSpot{from{box-shadow:0 0 0 2px #fde68a66,0 0 40px 6px #fbbf2444}to{box-shadow:0 0 0 2px #fde68acc,0 0 80px 18px #fbbf2488}}
+#rs.rs-focus .rs-slot.spin{text-shadow:0 0 8px #c4b5fd,0 0 18px #8b5cf6}
+.rs-chip{transition:background .12s,transform .12s,box-shadow .12s}
+.rs-shake{animation:rsBoardShake .45s cubic-bezier(.36,.07,.19,.97)}
+@keyframes rsBoardShake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-7px,3px)}40%,60%{transform:translate(7px,-3px)}}
+.rs-wave{position:fixed;pointer-events:none;border:3px solid #fde68a;border-radius:50%;z-index:9999;animation:rsWave .8s ease-out forwards}
+@keyframes rsWave{from{transform:translate(-50%,-50%) scale(.2);opacity:1}to{transform:translate(-50%,-50%) scale(6);opacity:0}}
+.rs-flash{position:fixed;inset:0;background:#fff;pointer-events:none;z-index:9998;animation:rsFlash .35s ease-out forwards}
+@keyframes rsFlash{from{opacity:.55}to{opacity:0}}
+.rs-slot.win.pop{animation:rsPop .7s cubic-bezier(.2,1.6,.4,1),rsWinGlow 1.6s ease-in-out .7s 2 alternate}
+@keyframes rsWinGlow{from{box-shadow:0 0 24px #f59e0baa}to{box-shadow:0 0 50px 8px #fde68a}}
 @keyframes rsPop{0%{transform:scale(.4) rotateX(90deg);opacity:0}60%{transform:scale(1.18) rotateX(0)}100%{transform:scale(1);opacity:1}}
 .rs-pool{position:relative;margin-top:12px;max-height:var(--rs-poolh,210px);overflow:auto;display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#0005;border:1px solid #ffffff22;border-radius:12px}
 .rs-chip{font-size:var(--rs-chipf,17px);padding:.25em .75em;border-radius:999px;background:#ffffff1a;border:1px solid #ffffff2a;color:#ddd6fe}
@@ -2605,6 +2618,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
     <button class="rs-tbtn" id="rs-b-anim" onclick="rsToggle('anim')">✨ 動畫:開</button>
     <button class="rs-tbtn" id="rs-b-snd" onclick="rsToggle('snd')">🔊 音效:開</button>
     <button class="rs-tbtn" id="rs-b-pool" onclick="rsToggle('pool')">👥 參與者:顯示</button>
+    <button class="rs-tbtn" id="rs-b-cool" onclick="rsToggle('cool')" title="落定時全場變暗+聚光燈+鼓聲,揭曉時閃光、震動、衝擊波">🔥 特效:開</button>
     <select class="rs-tbtn" id="rs-fk" onchange="rsSetFake()" title="第一次假停的機率;之後每假停一次,機率就扣掉右邊設定的百分比再決定要不要再假停(最多 10 次)">
       <option value="-1">假停:預設(隨機 0~2 次)</option><option value="0">假停:無</option><option value="20">假停 20%</option><option value="40">假停 40%</option><option value="60">假停 60%</option><option value="80">假停 80%</option><option value="100">假停 100%</option>
     </select>
@@ -8323,7 +8337,7 @@ const RS = { id:null, name:'', total:1, tiers:[], winners:[], voters:[], nameOf:
 const rsEl = id => document.getElementById(id);
 const rsEsc = v => (v == null ? '' : String(v)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const rsSleep = ms => new Promise(r => setTimeout(r, ms));
-try { RS.anim = localStorage.getItem('rs_anim') !== '0'; RS.snd = localStorage.getItem('rs_snd') !== '0'; RS.pool = localStorage.getItem('rs_pool') !== '0'; RS.cols = parseInt(localStorage.getItem('rs_cols'), 10) || 0; RS.sc = parseFloat(localStorage.getItem('rs_sc')) || 1; const fk0 = parseInt(localStorage.getItem('rs_fk'), 10); RS.fk = (isNaN(fk0) || fk0 === 85) ? -1 : fk0; RS.fkStep = parseInt(localStorage.getItem('rs_fks'), 10) || 0; RS.fkMax = parseInt(localStorage.getItem('rs_fkm'), 10) || 10; RS.fun = localStorage.getItem('rs_fun') !== '0'; } catch (e) {}
+try { RS.anim = localStorage.getItem('rs_anim') !== '0'; RS.snd = localStorage.getItem('rs_snd') !== '0'; RS.pool = localStorage.getItem('rs_pool') !== '0'; RS.cols = parseInt(localStorage.getItem('rs_cols'), 10) || 0; RS.sc = parseFloat(localStorage.getItem('rs_sc')) || 1; const fk0 = parseInt(localStorage.getItem('rs_fk'), 10); RS.fk = (isNaN(fk0) || fk0 === 85) ? -1 : fk0; RS.fkStep = parseInt(localStorage.getItem('rs_fks'), 10) || 0; RS.fkMax = parseInt(localStorage.getItem('rs_fkm'), 10) || 10; RS.fun = localStorage.getItem('rs_fun') !== '0'; RS.cool = localStorage.getItem('rs_cool') !== '0'; } catch (e) {}
 
 async function openRaffleStage(itemId, forceTest, queueIds) {
   RS.queue = (queueIds && queueIds.length > 1) ? queueIds.slice() : []; RS.simMap = {}; RS.testPref = !!forceTest;
@@ -8372,6 +8386,7 @@ function rsSyncToggles() {
   rsEl('rs-b-snd').classList.toggle('off', !RS.snd);
   rsEl('rs-b-pool').textContent = '👥 參與者:' + (RS.pool ? '顯示' : '隱藏');
   rsEl('rs-b-pool').classList.toggle('off', !RS.pool);
+  { const b_ = rsEl('rs-b-cool'); if (b_) { b_.textContent = '🔥 特效:' + (RS.cool !== false ? '開' : '關'); b_.classList.toggle('off', RS.cool === false); } }
   rsEl('rs-cols').value = String(RS.cols || 0); rsEl('rs-sc').value = String(RS.sc || 1); rsEl('rs-fk').value = String(RS.fk === undefined ? -1 : RS.fk); if (!RS._setInit) { RS._setInit = true; let o = false; try { o = localStorage.getItem('rs_setopen') === '1'; } catch (e) {} rsToggleSet(o); } rsEl('rs-fks').value = String(RS.fkStep || 0); rsEl('rs-fkm').value = String(RS.fkMax || 10); rsEl('rs-fun').value = RS.fun === false ? '0' : '1'; rsApplyScale();
   rsEl('rs-b-test').textContent = '🧪 測試模式:' + (RS.test ? '開' : '關');
   rsEl('rs-b-test').classList.toggle('off', !RS.test);
@@ -8807,11 +8822,14 @@ async function rsRoundLand(items, r) {
   // 假停機率 = 第一次假停的機率(基礎),每發生一次假停就扣掉「停下後機率」再決定下一次(從假停扣,連鎖到沒中為止)
   const fk0 = (RS.fk === undefined || RS.fk < 0) ? -1 : RS.fk, decay = (RS.fkStep || 0) / 100;
   const fakeP = (fk0 < 0 && !(decay > 0)) ? undefined : Math.min(1, (fk0 < 0 ? 100 : fk0) / 100);
-  await Promise.all(items.map(it => {
-    if (!it.pool) return null;
-    if (it.pool._reel) return rsReelLand(it.pool._reel, it.id, T, fast, fakeP, decay, RS.fkMax || 10);
-    return rsWallLand(it.pool, it.id, !fast, fakeP);
-  }));
+  const roll_ = rsCoolStart_(items.map(it => it.pool && (it.pool._reel ? it.pool._reel.el : it.pool)));
+  try {
+    await Promise.all(items.map(it => {
+      if (!it.pool) return null;
+      if (it.pool._reel) return rsReelLand(it.pool._reel, it.id, T, fast, fakeP, decay, RS.fkMax || 10);
+      return rsWallLand(it.pool, it.id, !fast, fakeP);
+    }));
+  } finally { rsCoolEnd_(roll_); }
 }
 
 // 🔄 開獎後在舞台上重抽某位得獎者
@@ -8996,6 +9014,39 @@ function rsBeep(freq, dur, vol) {
     o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + dur);
   } catch (e) {}
 }
+// 🔥 特效:白噪音(鼓聲/鈸聲)
+function rsNoise(dur, vol, freq) {
+  if (!RS.snd) return;
+  try {
+    RS.audio = RS.audio || new (window.AudioContext || window.webkitAudioContext)();
+    const a = RS.audio, n = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    f.type = freq > 2000 ? 'highpass' : 'bandpass'; f.frequency.value = freq || 200; g.gain.value = vol || 0.2;
+    src.buffer = buf; src.connect(f); f.connect(g); g.connect(a.destination); src.start();
+  } catch (e) {}
+}
+function rsCoolStart_(els) {
+  if (!RS.anim || RS.cool === false) return null;
+  const ov = rsEl('rs'); ov.classList.add('rs-focus');
+  (els || []).forEach(p => { const c = p && p.closest && p.closest('.rs-card'); if (c) c.classList.add('rs-spot'); });
+  let k = 0; const t0 = Date.now();
+  return setInterval(() => { k++; const el = (Date.now() - t0) / 1000; rsNoise(0.05, 0.05 + Math.min(.12, el * .015), 180 + (k % 2) * 60); }, 55); // 鼓聲越滾越大聲
+}
+function rsCoolEnd_(roll) {
+  if (roll) clearInterval(roll);
+  const ov = rsEl('rs'); if (ov) ov.classList.remove('rs-focus');
+  document.querySelectorAll('#rs-board .rs-card.rs-spot').forEach(c => c.classList.remove('rs-spot'));
+}
+function rsCoolHit_(el) {
+  if (!RS.anim || RS.cool === false || !el) return;
+  rsNoise(0.9, 0.22, 6000); // 鈸
+  const fl = document.createElement('div'); fl.className = 'rs-flash'; document.body.appendChild(fl); setTimeout(() => fl.remove(), 400);
+  const r = el.getBoundingClientRect();
+  for (let w = 0; w < 2; w++) setTimeout(() => { const wv = document.createElement('div'); wv.className = 'rs-wave'; wv.style.left = (r.left + r.width / 2) + 'px'; wv.style.top = (r.top + r.height / 2) + 'px'; wv.style.width = wv.style.height = Math.max(r.width, r.height) + 'px'; document.body.appendChild(wv); setTimeout(() => wv.remove(), 900); }, w * 160);
+  const b = rsEl('rs-board'); if (b) { b.classList.remove('rs-shake'); void b.offsetWidth; b.classList.add('rs-shake'); setTimeout(() => b.classList.remove('rs-shake'), 500); }
+  setTimeout(() => rsBurstAt(el, 70), 120);
+}
 function rsDing() { rsBeep(880, 0.25, 0.08); setTimeout(() => rsBeep(1320, 0.35, 0.08), 110); }
 
 // 簡易彩帶
@@ -9038,6 +9089,7 @@ function rsReveal(el, name, pool, id) {
   }
   rsDing();
   rsBurstAt(el, 40);
+  rsCoolHit_(el);
 }
 
 // ---------- 開獎流程 ----------
