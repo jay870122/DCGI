@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.457</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.458</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -1838,7 +1838,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
       </div>
       <div id="page-cur-exp" style="display:none"><div class="page-header"><div class="page-title">⏳ 貨幣有效期</div></div><div class="pg-host" data-modal="curexp-modal"></div></div>
       <div id="page-contest" style="display:none">
-        <div class="page-header"><div class="page-title">🎽 角色穿搭大賽(匿名交叉投票)</div><div class="toolbar"><button class="btn btn-edit" id="ct-refresh-btn" onclick="ctAdmRefresh_()">🔄 重新整理</button></div></div>
+        <div class="page-header"><div class="page-title">🎽 角色穿搭大賽(匿名交叉投票)</div><div class="toolbar"><button class="btn btn-edit" id="ct-zip-btn" onclick="ctAdmZip_()" title="把所有作品的兩張截圖打包成 zip,依賽道分資料夾,檔名=玩家名稱_TB / 玩家名稱_實景">📦 下載全部穿搭圖</button><button class="btn btn-edit" id="ct-refresh-btn" onclick="ctAdmRefresh_()">🔄 重新整理</button></div></div>
         <details class="ct-card" style="padding:14px 24px"><summary style="cursor:pointer;font-weight:700">📖 流程說明</summary><div class="hint" style="margin-top:8px;line-height:1.7">流程:①先在「賽道」設好狀態(未開放=玩家看不到、投票中=開放投票、已截止=停止投票、已公布=顯示名次/分數/參賽者);②在「新增作品」替玩家建檔(玩家不能自己上傳);③到時間把賽道改「投票中」→「已截止」→「已公布」,最後全部賽道都公布才會顯示總排名。規則:每賽道每人總票數上限=作品數×40%(支持+優異合計,無條件進位),其中優異票最多=作品數×15%(1 張計 2 票)、不可投自己;賽道得分=得票÷最高票×70 + (人數−名次+1)÷人數×30;總排名=同一人最高的兩個賽道相加。</div></details>
 
         <div class="ct-card">
@@ -6422,6 +6422,43 @@ async function loadContestAdmin() {
 async function ctAdmRefresh_() {
   const bs = Array.from(document.querySelectorAll('#ct-refresh-btn, .ct-rf')); bs.forEach((b) => { b.disabled = true; b.textContent = '⏳ 重新整理中...'; });
   try { if (await loadContestAdmin()) toast('✅ 已重新整理'); } finally { bs.forEach((b) => { b.disabled = false; b.textContent = '🔄 重新整理'; }); }
+}
+// 📦 全部穿搭圖打包下載:經 Worker 圖片代理抓圖(避開圖床連不到/跨網域),瀏覽器內用 JSZip 打包
+async function ctAdmZip_() {
+  const btn = document.getElementById('ct-zip-btn');
+  if (!ctAdm_ && !(await loadContestAdmin())) return;
+  const works = (ctAdm_.works || []).filter((w) => w.url1 || w.url2);
+  if (!works.length) { toast('沒有作品可以下載', false); return; }
+  btn.disabled = true; const orig = btn.textContent;
+  try {
+    if (!window.JSZip) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('JSZip 載入失敗')); document.head.appendChild(sc); });
+    const zip = new JSZip(), tn = {}; (ctAdm_.tracks || []).forEach((t) => { tn[t.id] = t.name || t.id; });
+    const safe = (x) => (x || '').toString().replace(/[\\/:*?"<>|\r\n\t]+/g, '_').replace(/\s+$/,'').slice(0, 60) || '未命名';
+    const jobs = [], used = {};
+    works.forEach((w) => [[w.url1, 'TB'], [w.url2, '實景']].forEach(([u, tag]) => { if (u) jobs.push({ u, dir: safe(tn[w.track] || w.track), base: safe(w.name) + '_' + tag }); }));
+    let done = 0, fail = [];
+    const extOf = (ct, u) => (/png/.test(ct) ? 'png' : /jpe?g/.test(ct) ? 'jpg' : /webp/.test(ct) ? 'webp' : /gif/.test(ct) ? 'gif' : ((u.match(/\.(png|jpe?g|webp|gif)(\?|$)/i) || [])[1] || 'png').toLowerCase());
+    const one = async (j) => {
+      for (let k = 0; k < 3; k++) {
+        try {
+          const r = await fetch(DASHBOARD_WORKER_URL + 'ctimg?u=' + encodeURIComponent(j.u));
+          if (!r.ok) throw new Error(r.status);
+          const b = await r.blob(); let nm = j.dir + '/' + j.base + '.' + extOf(b.type || '', j.u);
+          if (used[nm]) { let n = 2; while (used[nm.replace(/(\.[a-z]+)$/, '(' + n + ')$1')]) n++; nm = nm.replace(/(\.[a-z]+)$/, '(' + n + ')$1'); }
+          used[nm] = 1; zip.file(nm, b); return;
+        } catch (e) { if (k === 2) fail.push(j.dir + '/' + j.base); else await new Promise((z) => setTimeout(z, 800)); }
+      }
+    };
+    const q = jobs.slice(), N = jobs.length;
+    await Promise.all(Array.from({ length: 6 }, async () => { while (q.length) { await one(q.shift()); done++; btn.textContent = '⏳ 下載中 ' + done + ' / ' + N; } }));
+    if (fail.length) zip.file('_下載失敗清單.txt', fail.join('\r\n'));
+    btn.textContent = '⏳ 壓縮中…';
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '穿搭大賽作品圖_' + new Date().toISOString().slice(0, 10) + '.zip';
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    toast(fail.length ? '⚠️ 已打包,有 ' + fail.length + ' 張抓不到(清單在 zip 裡的 _下載失敗清單.txt)' : '✅ 已打包 ' + (N) + ' 張圖', !fail.length);
+  } catch (e) { toast('打包失敗:' + e.message, false); }
+  finally { btn.disabled = false; btn.textContent = orig; }
 }
 let ctImg_ = { w: null, i: 0 };
 function ctAdmImg_(id, i) {
