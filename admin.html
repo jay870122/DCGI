@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.459</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.460</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -10291,8 +10291,15 @@ function adminCryptoFetch_(sym) {
 function qtyTextJS_(v) { return v.qtyCrypto ? cryptoQtyTextJS_(v.qtyCrypto) : v.qtyRange ? (v.qtyRange[0] + '~' + v.qtyRange[1]) : v.qty; }
 let adminBraceMap_ = [];
 function adminUnbrace_(s) { return typeof s === 'string' ? s.replace(/\uE000(\d+)\uE001/g, (_, i) => adminBraceMap_[+i] || '') : s; }
+// 🟰 機率欄寫「均分」= 這組寫均分的行平分 99.9%(跟後端 chEvenShare_ 一致,[代替:] 行不算)
+function gpEvenShare_(t) {
+  const re = /,\s*(?:均分|平分)\s*(?=,|$)/, ls = String(t || '').split(/\r?\n/);
+  const n = ls.filter((l) => re.test(l) && !/^\s*\[代替[:：]/.test(l)).length; if (!n) return t;
+  const sh = Math.floor(9990 / n) / 100;
+  return ls.map((l) => (re.test(l) && !/^\s*\[代替[:：]/.test(l)) ? l.replace(re, ', ' + sh + '%') : l).join('\n');
+}
 function parseGachaRulesPreview(rawText) {
-  const bm = [], txt = (rawText || '').toString();
+  const bm = [], txt = gpEvenShare_((rawText || '').toString());
   const prot = txt.indexOf('{') === -1 ? txt : txt.replace(/\{[^{}\n]*\}/g, (m) => { bm.push(m); return '\uE000' + (bm.length - 1) + '\uE001'; });
   adminBraceMap_ = bm;
   const pool = parseGachaRulesPreviewCore_(prot);
