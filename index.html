@@ -1089,7 +1089,7 @@
       </div>
     </div>
 
-    <div class="version-tag">系統版本：v5.4.382</div>
+    <div class="version-tag">系統版本：v5.4.383</div>
   </div>
 
   <script>
@@ -5825,7 +5825,7 @@
       else { document.querySelectorAll('#bs-body .bs-gbtn').forEach((b) => { b.disabled = false; b.style.opacity = ''; }); if (ga) ga.textContent = '全部領出'; }
     }
     async function checkContestAvailability_() {
-      try { const d = await chamberCall_('contestStateWorker'); if (d && d.status === 'success' && (d.tracks || []).length) { contestAvailable = true; renderSidebar(); } } catch (e) {}
+      try { const d = await chamberCall_('contestStateWorker'); if (d && d.status === 'success' && (d.tracks || []).length && !d.entryClosed) { contestAvailable = true; renderSidebar(); } } catch (e) {} // 🆕 入口開放時間未到:管理員側邊欄也不顯示(後台「一般玩家畫面預覽」照樣能打開)
       if (ctPreviewFromUrl_) { // 從後台按「一般玩家畫面預覽」進來 → 等確認是管理員(儀表板載完)後直接打開
         for (let i = 0; i < 40 && !isAdminUser; i++) await new Promise((r) => setTimeout(r, 500));
         if (isAdminUser && document.getElementById('contest-modal').style.display !== 'flex') openContest();
