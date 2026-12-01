@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.462</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.463</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -5083,11 +5083,12 @@ function crZoom_(u) { // 點縮圖就地放大(不開新分頁);點空白處或�
   o.appendChild(im); o.onclick = () => o.remove(); document.body.appendChild(o);
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const z = document.getElementById('cr-zoom'); if (z) z.remove(); } });
+function crKey_(e) { const rs = e.replies || [], im = rs.filter((r) => r.img); return im.length ? '0' + (im[0].ts || '') : rs.length ? '1' + (rs[0].ts || '') : '2' + (e.createdAt || ''); }
+function crCmp_(a, b) { const x = crKey_(a), y = crKey_(b); return x < y ? -1 : x > y ? 1 : 0; }
 function crRender_() {
   const only = document.getElementById('cr-onlyrep').checked;
   // 依「第一則圖片回覆」時間排序(先回的先審);只有文字回覆的排在後面,沒回覆的放最後
-  const k1 = (e) => { const rs = e.replies || [], im = rs.filter((r) => r.img); return im.length ? '0' + (im[0].ts || '') : rs.length ? '1' + (rs[0].ts || '') : '2' + (e.createdAt || ''); };
-  const list = crEvents_.filter((e) => !only || (e.replies || []).length).slice().sort((a, b) => { const x = k1(a), y = k1(b); return x < y ? -1 : x > y ? 1 : 0; });
+  const list = crEvents_.filter((e) => !only || (e.replies || []).length).slice().sort(crCmp_);
   const open = crEvents_.filter((e) => e.status === 'open').length, rep = crEvents_.filter((e) => (e.replies || []).length).length;
   document.getElementById('cr-sum').textContent = '共 ' + crEvents_.length + ' 筆・待審 ' + open + '・有回覆 ' + rep;
   const STL = { open: '待審', success: '已成功', fail: '已放棄' };
@@ -5514,7 +5515,8 @@ async function bossReset_(id) {
 }
 function crOne_(id, act) { if (confirm((act === 'success' ? '確定這筆挑戰「成功」並發放獎勵?' : '確定這筆挑戰「放棄」?'))) crSubmit_([id], act); }
 function crBatch_(act) {
-  const ids = Object.keys(crSel_).filter((k) => crSel_[k] && crEvents_.some((e) => e.id === k && e.status === 'open' && !e.busy));
+  // 照畫面順序(第一則圖片回覆先後)送出,機器人就會依序審核發獎
+  const ids = crEvents_.filter((e) => crSel_[e.id] && e.status === 'open' && !e.busy).slice().sort(crCmp_).map((e) => e.id);
   if (!ids.length) { toast('請先勾選待審的挑戰', false); return; }
   if (confirm('確定把勾選的 ' + ids.length + ' 筆挑戰全部標為「' + (act === 'success' ? '成功(會發獎勵)' : '放棄') + '」?')) crSubmit_(ids, act);
 }
