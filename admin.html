@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.463</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.464</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -5102,7 +5102,7 @@ function crRender_() {
       return '<div class="cr-rep">💬 ' + grEsc_(r.ts || '') + ' ' + (r.uid !== e.uid ? '<b>(' + grEsc_(r.name || r.uid) + ')</b> ' : '') + (r.img ? '🖼️' : '文字') + ' <a href="' + grEsc_(r.url || '#') + '" target="_blank" rel="noopener">跳轉</a>' + txh + (body ? '<div class="cr-imgs">' + body + '</div>' : '') + '</div>';
     }).join('') || '<div class="cr-rep hint">還沒有回覆</div>';
     const rw = (e.rewardLines && e.rewardLines.length) ? e.rewardLines.map((x) => grEsc_(x)).join(' ・ ') : ((e.pts > 0 ? e.pts + ' ' + grEsc_(e.rcur || '幻彩水晶') : '') + (e.bingos ? ' 活動貨幣×' + grEsc_(e.bingos) : '') + (e.blind ? ' 盲盒' : ''));
-    return '<div class="cr-card' + (e.status === 'open' ? '' : ' cr-done') + '"><div class="cr-top">' +
+    return '<div class="cr-card' + (e.status === 'open' ? '' : ' cr-done') + '"' + (can ? ' style="cursor:pointer" onclick="crCardClick_(event,this)"' : '') + '><div class="cr-top">' +
       (e.status === 'open' ? '<input type="checkbox" ' + (e.busy ? 'disabled ' : '') + 'class="cr-ck" data-id="' + e.id + '"' + (crSel_[e.id] ? ' checked' : '') + ' onchange="crSel_[this.dataset.id]=this.checked">' : '<span style="width:16px"></span>') +
       '<div class="cr-main"><b>' + grEsc_(e.name || e.uid) + '</b> <span class="hint">' + grEsc_(e.uid) + '</span><span class="cr-badge ' + e.status + '">' + (e.busy ? '⏳處理中' : (STL[e.status] || e.status)) + '</span>' +
       '<div class="hint">' + grEsc_((e.date || '') + ' ' + ((e.createdAt || '').slice(11, 16) ? '(開啟 ' + new Date(e.createdAt).toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Taipei' }) + ')' : '')) + ' ・ 🔍 ' + grEsc_(e.puzzle || '') + '</div>' +
@@ -5110,6 +5110,13 @@ function crRender_() {
       (can ? '<div style="display:flex;gap:6px"><button class="btn btn-primary" onclick="crOne_(\'' + e.id + '\',\'success\')">✅ 成功</button><button class="btn btn-danger" onclick="crOne_(\'' + e.id + '\',\'fail\')">❌ 放棄</button></div>' : '') +
       '</div>' + reps + '</div>';
   }).join('') : '<div class="hint">' + (crQueried_ ? '這個條件下沒有資料(機器人更新到 v1.1.65 後,新開的挑戰才會出現在這裡)。' : '選好日期/狀態後,按上面的「🔍 查詢」。') + '</div>';
+}
+// 點卡片任何地方(按鈕、連結、圖片、勾選框本身除外)= 切換勾選
+function crCardClick_(ev, card) {
+  if (ev.target.closest('button,a,img,input,textarea,select,label')) return;
+  if (window.getSelection && String(window.getSelection()).length) return; // 正在選取文字複製時不切換
+  const ck = card.querySelector('.cr-ck'); if (!ck || ck.disabled) return;
+  ck.checked = !ck.checked; crSel_[ck.dataset.id] = ck.checked;
 }
 function crSelAll_(on) { crEvents_.forEach((e) => { if (e.status === 'open' && !e.busy) crSel_[e.id] = !!on; }); crRender_(); }
 async function crImgs_(force) {
