@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.464</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.465</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -5974,8 +5974,9 @@ async function ccStockLoad_(resetKey) {
     const d = await grCall_('adminChallengeStock', resetKey ? { reset: resetKey } : {});
     if (!d || d.status !== 'success') { box.textContent = '讀取失敗:' + ((d && d.message) || ''); return; }
     const esc = (x) => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    const pn = (p) => p === 'base' ? '平常' : p.indexOf('d-') === 0 ? '難度【' + p.slice(2) + '】' : p.indexOf('set-') === 0 ? '限定日期 ' + p.slice(4) : p;
-    box.innerHTML = (d.list || []).length ? '<table style="width:100%;font-size:13px"><tr><th style="text-align:left">獎池</th><th style="text-align:left">獎項</th><th>已發</th><th></th></tr>' + d.list.map((r) => '<tr><td>' + esc(pn(r.pool)) + '</td><td>' + esc(r.name) + '</td><td style="text-align:center">' + r.used + ' 份</td><td style="text-align:right"><button class="btn btn-del" onclick="ccStockLoad_(\'' + esc(r.key) + '\')">歸零</button></td></tr>').join('') + '</table>' : '目前還沒有發出任何限量獎';
+    const pn = (p) => p === 'base' ? '平常' : p === 'jp' ? '🏆 大獎區' : p.indexOf('jp-set-') === 0 ? '🏆 期間大獎 ' + p.slice(7) : p.indexOf('dset-') === 0 ? '限定日期難度 ' + p.slice(5) : p.indexOf('d-') === 0 ? '難度【' + p.slice(2) + '】' : p.indexOf('set-') === 0 ? '限定日期 ' + p.slice(4) : p;
+    const rows = (d.list || []).slice().sort((a, b) => a.pool < b.pool ? -1 : a.pool > b.pool ? 1 : 0);
+    box.innerHTML = rows.length ? '<table style="width:100%;font-size:13px"><tr><th style="text-align:left">獎池</th><th style="text-align:left">獎項</th><th>已發</th><th>剩餘</th><th></th></tr>' + rows.map((r) => { const left = r.total == null ? null : Math.max(0, r.total - r.used); return '<tr><td>' + esc(pn(r.pool)) + '</td><td>' + esc(r.name) + '</td><td style="text-align:center">' + r.used + ' 份</td><td style="text-align:center;' + (left === 0 ? 'color:var(--red,#e55)' : left != null ? 'color:var(--green,#4c8)' : '') + '">' + (left == null ? '<span class="hint" title="目前設定裡找不到這個獎項(已改名/刪除或期間已過)">—</span>' : '<b>' + left + '</b> / ' + r.total + (left === 0 ? ' 已發完' : '')) + '</td><td style="text-align:right">' + (r.used ? '<button class="btn btn-del" onclick="ccStockLoad_(\'' + esc(r.key) + '\')">歸零</button>' : '') + '</td></tr>'; }).join('') + '</table>' : '目前設定裡沒有限量獎';
   } catch (e) { box.textContent = '讀取失敗'; }
 }
 function ccDiffAdd_() { const el = document.getElementById('cc-diff-new'); const t = (el.value || '').replace(/[【】\s]/g, '').slice(0, 10); if (!t) return; if (!ccDiff_.some((x) => x.tag === t)) ccDiff_.push({ tag: t, text: '' }); el.value = ''; ccDiffRender_(); }
