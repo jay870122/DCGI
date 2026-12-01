@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.461</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.462</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -5057,7 +5057,7 @@ function xmCsv_() {
 }
 
 // ===== 🖼️ 挑戰回覆審查 =====
-let crQueried_ = false, crEvents_ = [], crImg_ = {}, crSel_ = {}, crWatch_ = null, crJobTimer_ = null;
+let crQueried_ = false, crEvents_ = [], crImg_ = {}, crTxt_ = {}, crSel_ = {}, crWatch_ = null, crJobTimer_ = null;
 function crToday_() { return new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); }
 function crInit_() { const d = document.getElementById('cr-date'); if (!d.value) d.value = crToday_(); }
 async function crLoad_(withImgs) {
@@ -5085,7 +5085,9 @@ function crZoom_(u) { // 點縮圖就地放大(不開新分頁);點空白處或�
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const z = document.getElementById('cr-zoom'); if (z) z.remove(); } });
 function crRender_() {
   const only = document.getElementById('cr-onlyrep').checked;
-  const list = crEvents_.filter((e) => !only || (e.replies || []).length);
+  // 依「第一則圖片回覆」時間排序(先回的先審);只有文字回覆的排在後面,沒回覆的放最後
+  const k1 = (e) => { const rs = e.replies || [], im = rs.filter((r) => r.img); return im.length ? '0' + (im[0].ts || '') : rs.length ? '1' + (rs[0].ts || '') : '2' + (e.createdAt || ''); };
+  const list = crEvents_.filter((e) => !only || (e.replies || []).length).slice().sort((a, b) => { const x = k1(a), y = k1(b); return x < y ? -1 : x > y ? 1 : 0; });
   const open = crEvents_.filter((e) => e.status === 'open').length, rep = crEvents_.filter((e) => (e.replies || []).length).length;
   document.getElementById('cr-sum').textContent = '共 ' + crEvents_.length + ' 筆・待審 ' + open + '・有回覆 ' + rep;
   const STL = { open: '待審', success: '已成功', fail: '已放棄' };
@@ -5094,7 +5096,9 @@ function crRender_() {
     const reps = (e.replies || []).map((r) => {
       const imgs = crImg_[r.id];
       const body = r.img ? (imgs === undefined ? '<span class="hint">圖片載入中…</span>' : (imgs === null ? '<span class="hint">⚠️ 這則回覆已被刪除</span>' : (imgs.length ? imgs.map((u) => '<img loading="lazy" src="' + grEsc_(u) + '" style="cursor:zoom-in" title="點一下放大" onclick="crZoom_(this.src)">').join('') : '<span class="hint">(讀不到圖片,點跳轉看)</span>'))) : '';
-      return '<div class="cr-rep">💬 ' + grEsc_(r.ts || '') + ' ' + (r.uid !== e.uid ? '<b>(' + grEsc_(r.name || r.uid) + ')</b> ' : '') + (r.img ? '🖼️' : '文字') + ' <a href="' + grEsc_(r.url || '#') + '" target="_blank" rel="noopener">跳轉</a>' + (body ? '<div class="cr-imgs">' + body + '</div>' : '') + '</div>';
+      const tx = (r.text !== null && r.text !== undefined) ? r.text : crTxt_[r.id];
+      const txh = tx ? '<div style="margin:4px 0 0 22px;white-space:pre-wrap;word-break:break-word;background:var(--bg2,rgba(255,255,255,.05));border-radius:6px;padding:4px 8px">' + grEsc_(tx) + '</div>' : (!r.img && tx === undefined ? '<span class="hint">(文字載入中…)</span>' : !r.img && tx === '' && imgs !== null ? '<span class="hint">(讀不到文字,點跳轉看)</span>' : (!r.img && imgs === null ? '<span class="hint">⚠️ 這則回覆已被刪除</span>' : ''));
+      return '<div class="cr-rep">💬 ' + grEsc_(r.ts || '') + ' ' + (r.uid !== e.uid ? '<b>(' + grEsc_(r.name || r.uid) + ')</b> ' : '') + (r.img ? '🖼️' : '文字') + ' <a href="' + grEsc_(r.url || '#') + '" target="_blank" rel="noopener">跳轉</a>' + txh + (body ? '<div class="cr-imgs">' + body + '</div>' : '') + '</div>';
     }).join('') || '<div class="cr-rep hint">還沒有回覆</div>';
     const rw = (e.rewardLines && e.rewardLines.length) ? e.rewardLines.map((x) => grEsc_(x)).join(' ・ ') : ((e.pts > 0 ? e.pts + ' ' + grEsc_(e.rcur || '幻彩水晶') : '') + (e.bingos ? ' 活動貨幣×' + grEsc_(e.bingos) : '') + (e.blind ? ' 盲盒' : ''));
     return '<div class="cr-card' + (e.status === 'open' ? '' : ' cr-done') + '"><div class="cr-top">' +
@@ -5108,7 +5112,7 @@ function crRender_() {
 }
 function crSelAll_(on) { crEvents_.forEach((e) => { if (e.status === 'open' && !e.busy) crSel_[e.id] = !!on; }); crRender_(); }
 async function crImgs_(force) {
-  const ids = []; crEvents_.forEach((e) => (e.replies || []).forEach((r) => { if (r.img && (force || crImg_[r.id] === undefined)) ids.push(r.id); }));
+  const ids = []; crEvents_.forEach((e) => (e.replies || []).forEach((r) => { const needT = (r.text === null || r.text === undefined) && crTxt_[r.id] === undefined; if ((r.img && (force || crImg_[r.id] === undefined)) || needT) ids.push(r.id); }));
   if (!ids.length) return;
   if (force) ids.forEach((i) => { delete crImg_[i]; }); crRender_();
   const m = document.getElementById('cr-msg'); m.textContent = '🖼️ 請機器人重新抓圖片網址…(約 5~10 秒)';
@@ -5122,7 +5126,7 @@ async function crImgs_(force) {
       try {
         const j = await grCall_('adminChallengeJobGet', { id: d.jobId });
         if (j && j.state === 'done') {
-          clearInterval(crJobTimer_); crJobTimer_ = null; Object.assign(crImg_, j.result || {}); m.textContent = ''; crRender_();
+          clearInterval(crJobTimer_); crJobTimer_ = null; Object.entries(j.result || {}).forEach(([k, v]) => { if (k.slice(0, 2) === 't:') crTxt_[k.slice(2)] = v; else crImg_[k] = v; }); ids.forEach((i) => { if (crTxt_[i] === undefined) crTxt_[i] = ''; }); m.textContent = ''; crRender_();
         } else if (j && j.state === 'error') { clearInterval(crJobTimer_); crJobTimer_ = null; m.textContent = '機器人抓圖失敗'; }
       } catch (e) {}
       if (tries > 20 && crJobTimer_) { clearInterval(crJobTimer_); crJobTimer_ = null; m.textContent = '⚠️ 機器人沒回應(請確認機器人在線且是 v1.1.65 以上),圖片可先用「跳轉」看'; }
