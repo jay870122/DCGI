@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.460</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.461</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -5736,6 +5736,7 @@ function ccBlindPreview_() {
   ccPreviewWithAlts_(box, ta.value, parseFloat(sel && sel.value) || 1); ccRestNote_(box);
   if (typeof ccDiff_ !== 'undefined') ccDiff_.forEach((x, i) => ccDiffPreview_(i));
   if (typeof ccDSets_ !== 'undefined') ccDSets_.forEach((x, i) => ccDSetPreview_(i)); // 依難度的獎勵也用同一個倍數預覽
+  if (typeof ccSets_ !== 'undefined') ['jackpotSets', 'blindSets'].forEach((k) => (ccSets_[k] || []).forEach((x, i) => ccSetPrev_(k, i)));
 }
 let ccSets_ = { announceSets: [], puzzleSets: [], blindSets: [], jackpotSets: [] };
 const CC_SET_PH_ = { announceSets: '例如:📢 本週末限時活動…', puzzleSets: '一行一題', blindSets: '幻彩水晶X{倍數*2}={倍數*2}, 幻彩水晶:{倍數*2}, 100%', jackpotSets: '[公告]聖誕超級大獎, [非即時]聖誕超級大獎, 1%, 3份\n幻彩水晶X100, 幻彩水晶:100, 1%' };
@@ -5749,7 +5750,20 @@ function ccSetRender_(kind) {
       <div class="field"><label>結束日期(含,空=只有當天)</label><input type="date" value="${e(x.end)}" oninput="ccSets_['${kind}'][${i}].end=this.value"></div>
       <button class="btn btn-edit" onclick="ccSets_['${kind}'].splice(${i},1);ccSetRender_('${kind}')">🗑 刪除</button>
     </div>
-    <textarea rows="${kind === 'announceSets' ? 3 : 5}" style="width:100%;margin-top:6px" placeholder="${e(CC_SET_PH_[kind])}" oninput="ccSets_['${kind}'][${i}].text=this.value">${e(x.text)}</textarea></div>`).join('') : '<div class="hint" style="margin-top:6px">(沒有限定日期的組)</div>';
+    <textarea rows="${kind === 'announceSets' ? 3 : 5}" style="width:100%;margin-top:6px" placeholder="${e(CC_SET_PH_[kind])}" oninput="ccSets_['${kind}'][${i}].text=this.value;ccSetPrev_('${kind}',${i})">${e(x.text)}</textarea>${(kind === 'jackpotSets' || kind === 'blindSets') ? `<div class="gacha-preview" id="cc-setpv-${kind}-${i}" style="display:none;margin-top:8px"></div>` : ''}</div>`).join('') : '<div class="hint" style="margin-top:6px">(沒有限定日期的組)</div>';
+  if (kind === 'jackpotSets' || kind === 'blindSets') arr.forEach((x, i) => ccSetPrev_(kind, i));
+}
+// 📅 期間大獎 / 限定日期獎勵的預覽(跟上面的大獎區、盲盒同一套檢查)
+function ccSetPrev_(kind, i) {
+  if (kind !== 'jackpotSets' && kind !== 'blindSets') return;
+  const box = document.getElementById('cc-setpv-' + kind + '-' + i), x = ccSets_[kind][i]; if (!box || !x) return;
+  const t = String(x.text || ''); if (!t.trim()) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  const sel = document.getElementById('cc-blind-mul');
+  ccPreviewWithAlts_(box, t, parseFloat(sel && sel.value) || 1);
+  if (kind === 'jackpotSets') {
+    const w = box.querySelector('.gp-summary.warn');
+    if (w && /沒有保底獎/.test(w.textContent)) { const m = w.textContent.match(/合計 ([\d.]+)%/), tt = m ? parseFloat(m[1]) : 0; w.className = 'gp-summary' + (tt >= 100 ? ' warn' : ''); w.textContent = tt >= 100 ? '⚠️ 期間大獎合計 ' + tt + '%,要小於 100%' : '📅 期間大獎合計 ' + tt + '% → 期間內下面的盲盒會自動縮放到剩下的 ' + Math.max(0, Math.round((100 - tt) * 100) / 100) + '%'; }
+  } else ccRestNote_(box);
 }
 function ccSetAdd_(kind) { ccSets_[kind].push({ start: '', end: '', text: '' }); ccSetRender_(kind); }
 let ccRew_ = [];
