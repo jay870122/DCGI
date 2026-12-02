@@ -363,7 +363,7 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
 
 <div id="admin-app" style="display:none">
   <div class="topbar">
-    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.465</span></div>
+    <div class="brand">⚙️ Garbled 管理後台 <span style="font-size:11px;color:#72767D;font-weight:normal">v5.4.466</span></div>
     <div class="user-info">
       <img id="ua-img" src=""><span id="ua-name"></span>
       <span class="badge">管理員</span>
@@ -1803,6 +1803,19 @@ th.sortable .sort-arrow{margin-left:4px;opacity:0.6}
           <div class="hint" style="margin-bottom:8px">只填遊戲角色名,不經副團長。抽籤:Discord 打 <b>/交換禮物抽籤</b> 選 kind=🎮 虛擬版(全部報名者都參加,不看到貨),抽完機器人私訊每位送禮人要送給誰,送禮人按「✅ 我已經送出」會勾上下面的「已送出」。</div>
           <div style="overflow-x:auto"><table id="xm-vtbl" style="width:100%"></table></div>
           <div id="xm-vdraw" style="margin-top:10px"></div>
+        </div>
+        <div class="ct-card" style="padding:14px 18px">
+          <div style="font-weight:700;margin-bottom:6px">📣 群發私訊給報名玩家</div>
+          <div class="hint" style="margin-bottom:8px">由機器人一個一個私訊(每秒約 1 則)。可用 <code>{暱稱}</code> <code>{編號}</code> 代入每個人的資料。玩家如果關閉了伺服器成員私訊會收不到。</div>
+          <textarea id="xm-bc-msg" rows="6" style="width:100%" placeholder="🎄 **交換禮物 新規則通知**&#10;{暱稱} 你好!(你的編號 {編號})&#10;..."></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+            <select id="xm-bc-tgt" onchange="xmBc_(true)"><option value="all">實體 + 虛擬 全部</option><option value="real">只有實體版</option><option value="virtual">只有虛擬版</option></select>
+            <select id="xm-bc-flt" onchange="xmBc_(true)"><option value="all">實體:不分到貨</option><option value="notRecv">實體:只發未到貨</option><option value="recv">實體:只發已到貨</option></select>
+            <label class="hint"><input type="checkbox" id="xm-bc-test" onchange="xmBc_(true)"> 包含 🧪 測試報名</label>
+            <button class="btn btn-edit" onclick="xmBc_(true)">👥 預覽名單</button>
+            <button class="btn btn-primary" onclick="xmBc_(false)">📨 送出私訊</button>
+          </div>
+          <div id="xm-bc-out" class="hint" style="margin-top:6px"></div>
         </div>
         <div class="ct-card" style="padding:14px 18px;border-color:#ED4245">
           <div style="font-weight:700;margin-bottom:8px">⚠️ 清除資料</div>
@@ -4999,6 +5012,24 @@ async function xmEdit_(uid) {
   const note = prompt('備註', r.note || ''); if (note === null) return;
   const d = await xmCall_({ op: 'edit', uid, fields: { recvName, addr, storeName, storeNo, phone, note } });
   if (d && d.status === 'success') { toast('✅ 已更新'); xmLoad_(); } else toast((d && d.message) || '失敗', false);
+}
+async function xmBc_(dry) {
+  const g = (i) => document.getElementById(i), out = g('xm-bc-out'), msg = (g('xm-bc-msg').value || '').trim();
+  const body = { op: 'broadcast', target: g('xm-bc-tgt').value, filter: g('xm-bc-flt').value, includeTest: g('xm-bc-test').checked };
+  try {
+    const pv = await xmCall_(Object.assign({ dry: true }, body));
+    if (!pv || pv.status !== 'success') { out.textContent = (pv && pv.message) || '讀取失敗'; return; }
+    const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    out.innerHTML = '👥 會收到的人:<b>' + pv.count + '</b> 位' + (pv.count ? '(' + pv.names.map(esc).join('、') + ')' : '');
+    if (dry) return;
+    if (!msg) { toast('請先填訊息內容', false); return; }
+    if (!pv.count) { toast('沒有符合條件的玩家', false); return; }
+    const ex = msg.replace(/\{暱稱\}/g, pv.names[0] || '').replace(/\{編號\}/g, 'XX-01');
+    if (!confirm('確定私訊給 ' + pv.count + ' 位玩家?(送出後無法收回)\n\n── 範例 ──\n' + ex.slice(0, 600))) return;
+    const d = await xmCall_(Object.assign({ msg }, body));
+    if (d && d.status === 'success') { toast('✅ 已排入 ' + d.queued + ' 則私訊,機器人約 ' + Math.max(1, Math.ceil(d.queued / 30)) + ' 分鐘內送完'); out.innerHTML += '<br>✅ 已送出排程 ' + d.queued + ' 則'; }
+    else toast((d && d.message) || '送出失敗', false);
+  } catch (e) { out.textContent = '失敗:' + (e && e.message || e); }
 }
 async function xmOp_(op, extra, msg) {
   if (op === 'draw' && Object.keys(xmPending_).length) { toast('到貨勾選還有變更沒存檔,請先按「💾 儲存到貨」再抽籤', false); return; }
