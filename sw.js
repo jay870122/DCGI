@@ -1,7 +1,7 @@
 // 🌟 Service Worker:負責在瀏覽器/手機背景接收推播訊息、顯示系統通知、處理點擊通知後的動作。
 // 這個檔案要放在 GitHub Pages 網站的「根目錄」(跟 index.html 同一層),瀏覽器才能給它正確的作用範圍(scope)。
 
-const SITE_URL = 'https://jay870122.github.io/DCGI/';
+const SITE_URL = self.registration.scope; // 🌐 跟著網站網址走(gbtr.cc 或舊的 github.io)
 
 // 🌟 收到推播訊息時觸發:GAS/Worker那邊送過來的payload是JSON格式 {title, body, url, icon}
 self.addEventListener('push', (event) => {
