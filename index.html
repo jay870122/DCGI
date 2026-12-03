@@ -1089,7 +1089,7 @@
       </div>
     </div>
 
-    <div class="version-tag">系統版本：v5.4.383</div>
+    <div class="version-tag">系統版本：v5.4.384</div>
   </div>
 
   <script>
@@ -8826,43 +8826,19 @@ function fetchScoresAndShop(discordId, callback = null, fresh = false, silent = 
       if (!confirm('確定要領取這份達標獎勵嗎？')) return;
       const originalText = btnEl.textContent;
       btnEl.disabled = true; btnEl.textContent = '⏳';
-
-      let settled = false, gasDone = false, pollDone = false;
-      const requestStartMs = Date.now();
-      function checkBothGaveUp_() {
-        if (settled) return;
-        if (gasDone && pollDone) finishError_('⚠️ 請求逾時,而且沒有查到最近的成功紀錄——這次操作很可能真的沒有成功,可以放心重試。');
-      }
-      function finishError_(msg) {
-        if (settled) return; settled = true;
-        alert(msg);
-        btnEl.disabled = false; btnEl.textContent = originalText;
-      }
-      function finishSuccess_(data) {
-        if (settled) return; settled = true;
-        alert(data.message || '🎉 領獎成功！');
-        fetchScoresAndShop(currentUser.id); // 🌟 重新整理商店,已經領過的按鈕會自動消失
-      }
-
-      fetchWithTimeout_(`${GAS_API_URL}?action=claimMilestoneReward&discordId=${currentUser.id}&itemId=${encodeURIComponent(itemId)}&threshold=${threshold}&accessToken=${encodeURIComponent(getAccessToken())}`, BINGO_ITEM_USE_TIMEOUT_MS)
+      // 🌟 走 Worker 快速通道(同一份獎勵用伺服器鎖排隊,不會重複發);不再退回 GAS,避免兩邊都發
+      fetchWithTimeout_(`${DASHBOARD_WORKER_URL}?action=claimMilestoneRewardWorker&discordId=${currentUser.id}&itemId=${encodeURIComponent(itemId)}&threshold=${threshold}&accessToken=${encodeURIComponent(getAccessToken())}`, 30000)
         .then(res => res.json())
         .then(data => {
-          if (settled) return;
-          if (data.status !== 'success') { finishError_('❌ ' + data.message); return; }
-          finishSuccess_(data);
+          if (data.status !== 'success') { alert('❌ ' + (data.message || '領取失敗')); btnEl.disabled = false; btnEl.textContent = originalText; return; }
+          alert(data.message || '🎉 領獎成功！');
+          fetchScoresAndShop(currentUser.id); // 重新整理商店,已經領過的按鈕會自動消失
         })
-        .catch(err => {
-          if (settled) return;
-          gasDone = true;
-          checkBothGaveUp_();
+        .catch(() => {
+          alert('⚠️ 連線逾時,結果不確定。請先重新整理商店:按鈕消失代表已經領到;還在的話再按一次即可(不會重複發)。');
+          btnEl.disabled = false; btnEl.textContent = originalText;
+          fetchScoresAndShop(currentUser.id);
         });
-
-      pollInstrumentedActionResult_('claimMilestoneReward', requestStartMs, () => settled).then(polled => {
-        if (settled) return;
-        if (polled) { finishSuccess_(polled); return; }
-        pollDone = true;
-        checkBothGaveUp_();
-      });
     }
 
     // ============================================================
